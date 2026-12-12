@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>$(ProductName)</AssemblyName>
+    <Product>$(ProductName)</Product>
+    <RootNamespace>VersoPdf</RootNamespace>
+    <NeutralLanguage>en</NeutralLanguage>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationVisualStyles>true</ApplicationVisualStyles>
+    <Version>0.7.4</Version>
+    <!-- Restored for the published runtime too: the lock file is the same for build and publish. -->
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <!-- DOTNET_STARTUP_HOOKS must not inject code into the reader. -->
+    <StartupHookSupport>false</StartupHookSupport>
+    <!-- Needed by the code that LibraryImport generates for P/Invoke; no hand-written unsafe code. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- F16: first icon group of the exe (taskbar, Alt+Tab, .pdf files through DefaultIcon "<exe>",0). Made by Resources\make-icon.ps1. -->
+    <ApplicationIcon>Resources\app.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\app.ico" LogicalName="$(RootNamespace).app.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="VersoPdf.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="bridge\bridge.js" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

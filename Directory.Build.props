@@ -1,0 +1,23 @@
+<Project>
+  <PropertyGroup>
+    <!-- Single source of truth for the product name (exe, assembly, zip); build.ps1 reads it from here, Product.Name is checked against it by a test. -->
+    <ProductName>VersoPDF</ProductName>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <Deterministic>true</Deterministic>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- No machine path (user name) in the binaries: sources are mapped to /_/. -->
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+    <PathMap>$(MSBuildThisFileDirectory)=/_/</PathMap>
+    <!-- packages.lock.json in every project: restore fails if a package or its hash changes (build.ps1 restore uses locked mode). -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <!-- Repository root, given to the test projects only (AssemblyMetadata "RepoRoot"): never in a shipped binary. -->
+    <VersoRepoRoot>$(MSBuildThisFileDirectory)</VersoRepoRoot>
+  </PropertyGroup>
+  <!-- Strictness for application code only: tests assert requirements and are not edited to silence warnings. -->
+  <PropertyGroup Condition="$([System.String]::Copy('$(MSBuildProjectDirectory)\').StartsWith('$(MSBuildThisFileDirectory)src\', System.StringComparison.OrdinalIgnoreCase))">
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+</Project>

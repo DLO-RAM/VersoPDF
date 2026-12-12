@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/VersoPdf/VersoPdf.csproj" />
+    <Project Path="src/VersoPdf.TestMode/VersoPdf.TestMode.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/VersoPdf.Tests/VersoPdf.Tests.csproj" />
+    <Project Path="tests/VersoPdf.E2E/VersoPdf.E2E.csproj" />
+    <Project Path="tests/VersoPdf.IntegrationTests/VersoPdf.IntegrationTests.csproj" />
+    <Project Path="tests/VersoPdf.TestHelper/VersoPdf.TestHelper.csproj" />
+  </Folder>
+</Solution>

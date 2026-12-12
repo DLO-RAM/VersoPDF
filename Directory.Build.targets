@@ -1,0 +1,20 @@
+<Project>
+  <!-- The WebView2 package always references its WPF assembly; this WinForms app does not use it (avoids the WindowsBase MSB3277 conflict). -->
+  <Target Name="RemoveWebView2Wpf" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+    </ItemGroup>
+  </Target>
+  <!-- Honest commit stamp (F22): the SDK appends "+<HEAD hash>" to InformationalVersion. Uncommitted changes make it "+<hash>.dirty";
+       when git cannot tell (absent, not runnable) no hash is claimed at all. Runs after the SDK has read the hash, before it appends it. -->
+  <Target Name="VersoStampWorkingTree" BeforeTargets="AddSourceRevisionToInformationalVersion" Condition="'$(SourceRevisionId)' != ''">
+    <Exec Command="git --no-optional-locks -C &quot;$(MSBuildThisFileDirectory.TrimEnd('\'))&quot; status --porcelain" ConsoleToMSBuild="true" IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true" StandardOutputImportance="low" StandardErrorImportance="low" ContinueOnError="true">
+      <Output TaskParameter="ConsoleOutput" ItemName="_VersoGitStatusLine" />
+      <Output TaskParameter="ExitCode" PropertyName="_VersoGitExitCode" />
+    </Exec>
+    <PropertyGroup>
+      <SourceRevisionId Condition="'$(_VersoGitExitCode)' != '0'"></SourceRevisionId>
+      <SourceRevisionId Condition="'$(_VersoGitExitCode)' == '0' and '@(_VersoGitStatusLine)' != ''">$(SourceRevisionId).dirty</SourceRevisionId>
+    </PropertyGroup>
+  </Target>
+</Project>

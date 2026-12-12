@@ -1,0 +1,4 @@
+[*.cs]
+# L10N: literals must not reach UI text parameters.
+dotnet_diagnostic.CA1303.severity = error
+dotnet_code_quality.CA1303.excluded_type_names_with_derived_types = T:System.Exception

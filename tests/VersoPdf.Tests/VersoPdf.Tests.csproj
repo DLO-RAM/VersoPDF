@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Package versions come from the root Directory.Packages.props (central management). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>VersoPdf.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3.mtp-v2" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\VersoPdf\VersoPdf.csproj" />
+    <ProjectReference Include="..\..\src\VersoPdf.TestMode\VersoPdf.TestMode.csproj" />
+    <ProjectReference Include="..\VersoPdf.TestHelper\VersoPdf.TestHelper.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- the repository root (fixtures, artifacts), read by tests/Shared/Repo.cs -->
+    <AssemblyMetadata Include="RepoRoot" Value="$(VersoRepoRoot)" />
+    <Compile Include="..\Shared\Repo.cs" Link="Shared\Repo.cs" />
+  </ItemGroup>
+</Project>

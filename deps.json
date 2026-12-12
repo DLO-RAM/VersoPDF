@@ -1,0 +1,35 @@
+{
+  "pdfjs": {
+    "version": "6.5.438",
+    "url": "https://github.com/mozilla/pdf.js/releases/download/v6.5.438/pdfjs-6.5.438-dist.zip",
+    "sha256": "fcbe9ba21d9911843e3502adc178a7f549a524a4055f887bedc942e5490c6ba1",
+    "languages": ["en-US"]
+  },
+  "qpdf": {
+    "version": "12.4.3",
+    "url": "https://github.com/qpdf/qpdf/releases/download/v12.4.3/qpdf-12.4.3-msvc64.zip",
+    "sha256": "ca71e0cf021ba87613d791ac4c5ce735c10b6e21aee3ed1dae40a87f48cb7e30",
+    "zipDir": "qpdf-12.4.3-msvc64/bin",
+    "files": {
+      "qpdf.exe": "7426cec9dcbbe47d828205c0ef8d2c67596e8dd52cf6295125cf627f94c98766",
+      "qpdf30.dll": "cbddc7c6535c196424165a4f33c1a89c104eb90d77911b8cfbb6ab46d36077e4",
+      "concrt140.dll": "8efda0374a4b4df975feeefbea3d86cafdd36802a0144c3d261295bd268071c7",
+      "msvcp140.dll": "59d325227321d52b9a523ea401ce6787a5d59f78229a0ff3a6f124e5d3445685",
+      "msvcp140_1.dll": "1c6522f4d005539109aa040f063659704bfda94a224142f50942573cfbcf7ec9",
+      "msvcp140_2.dll": "56318c983acc3914f8523be61f6b1f1c91e6c1ae4b6c531169882aa59baaec6b",
+      "msvcp140_atomic_wait.dll": "8b10c6bd4c3c427ce7c8be96ef0fef0f8187bc236962be62a03caef834b37dcd",
+      "msvcp140_codecvt_ids.dll": "695dbb4921cc1536429d238488cbee73581357a2fa05bb5c87b0f6ae48efcaca",
+      "vcruntime140.dll": "eb1ee979bf02324712346e5bdbfc59c785388bc50d18cc2688aae4b0734915a0",
+      "vcruntime140_1.dll": "a14b4a42a2c6df04d6d53a8340816023d953406f7f3d94996c7cab30c414ff63"
+    }
+  },
+  "mutool": {
+    "version": "1.28.5",
+    "url": "https://mupdf.com/downloads/archive/mupdf-1.28.5-windows.zip",
+    "sha256": "13476a53e84f5527983158acb6442c7853b3cdc022f3b24880780dcfba1fcc99",
+    "zipDir": "mupdf-1.28.5-windows",
+    "files": {
+      "mutool.exe": "1ff045eeab80a108a39760578001a547a31e8b663905f064088c4b2f82cbcf7f"
+    }
+  }
+}

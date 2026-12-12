@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Test-only extension. Never shipped: the app does not reference this project. -->
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>$(ProductName).TestMode</AssemblyName>
+    <RootNamespace>VersoPdf.TestMode</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\VersoPdf\VersoPdf.csproj" />
+  </ItemGroup>
+</Project>

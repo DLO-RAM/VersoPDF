@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Package versions come from the root Directory.Packages.props (central management). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>VersoPdf.E2E</RootNamespace>
+    <!-- every test has a hard Timeout so a hung app cannot hang the run; it cannot be made cooperative everywhere -->
+    <NoWarn>$(NoWarn);xUnit1069</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3.mtp-v2" />
+    <PackageReference Include="Microsoft.Playwright" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- the common oracle (qpdf JSON, mutool text, byte search), shared with the integration tests -->
+    <Compile Include="..\VersoPdf.IntegrationTests\PdfFacts.cs" Link="PdfFacts.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- fake process trees for the ProcessTree self-check -->
+    <ProjectReference Include="..\VersoPdf.TestHelper\VersoPdf.TestHelper.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- the repository root (fixtures, artifacts), read by tests/Shared/Repo.cs -->
+    <AssemblyMetadata Include="RepoRoot" Value="$(VersoRepoRoot)" />
+    <Compile Include="..\Shared\Repo.cs" Link="Shared\Repo.cs" />
+  </ItemGroup>
+</Project>

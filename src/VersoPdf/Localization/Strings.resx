@@ -1,0 +1,529 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="WindowTitleWithDocument" xml:space="preserve">
+    <value>{0} - {1}</value>
+    <comment>{0} = document file name, {1} = application name</comment>
+  </data>
+  <data name="ErrorNotAPdf" xml:space="preserve">
+    <value>"{0}" is not a PDF file.</value>
+  </data>
+  <data name="ErrorNotFound" xml:space="preserve">
+    <value>The file "{0}" was not found.</value>
+  </data>
+  <data name="ErrorTooLarge" xml:space="preserve">
+    <value>"{0}" is too large: the maximum supported size is {1} MB.</value>
+  </data>
+  <data name="ErrorInvalidPath" xml:space="preserve">
+    <value>"{0}" is not a valid file path.</value>
+  </data>
+  <data name="ErrorAccessDenied" xml:space="preserve">
+    <value>Access to "{0}" was denied.</value>
+  </data>
+  <data name="ErrorBusy" xml:space="preserve">
+    <value>"{0}" is being written by another program. Try again later.</value>
+  </data>
+  <data name="ErrorReadFailed" xml:space="preserve">
+    <value>"{0}" could not be read.</value>
+  </data>
+  <data name="ErrorWebView2Missing" xml:space="preserve">
+    <value>The Microsoft Edge WebView2 Runtime is not installed. Install it (or run Windows Update), then restart {0}.</value>
+  </data>
+  <data name="ErrorWebView2TooOld" xml:space="preserve">
+    <value>The Microsoft Edge WebView2 Runtime is too old (version {0}; version {1} or later is required). Run Windows Update, then restart {2}.</value>
+  </data>
+  <data name="ErrorWebView2Failed" xml:space="preserve">
+    <value>The display engine (Microsoft Edge WebView2) could not be started. Details were written to the log.</value>
+  </data>
+  <data name="ErrorUnexpected" xml:space="preserve">
+    <value>An unexpected error occurred. Details were written to the log.</value>
+  </data>
+  <data name="ErrorInstanceNotResponding" xml:space="preserve">
+    <value>{0} is not responding. Close it and try again.</value>
+  </data>
+  <data name="ToolbarOpen" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="ToolbarOpenTooltip" xml:space="preserve">
+    <value>Open a PDF (Ctrl+O)</value>
+  </data>
+  <data name="EmptyWindowHint" xml:space="preserve">
+    <value>Open a PDF (Ctrl+O), or drop PDF files here.</value>
+  </data>
+  <data name="OpenDialogFilter" xml:space="preserve">
+    <value>PDF documents (*.pdf)|*.pdf|All files (*.*)|*.*</value>
+  </data>
+  <data name="AllTabs" xml:space="preserve">
+    <value>All tabs</value>
+  </data>
+  <data name="CrashReloaded" xml:space="preserve">
+    <value>This tab stopped working and was reloaded. {0}</value>
+  </data>
+  <data name="CrashFailed" xml:space="preserve">
+    <value>This tab stopped working again. {0}</value>
+  </data>
+  <data name="CrashGeneric" xml:space="preserve">
+    <value>The display engine stopped unexpectedly.</value>
+  </data>
+  <data name="CrashOutOfMemory" xml:space="preserve">
+    <value>There was not enough memory (is the document very large?).</value>
+  </data>
+  <data name="CrashLaunchFailed" xml:space="preserve">
+    <value>The display engine could not be started.</value>
+  </data>
+  <data name="CrashUnsavedLost" xml:space="preserve">
+    <value>Unsaved changes were lost.</value>
+  </data>
+  <data name="EngineStopped" xml:space="preserve">
+    <value>The display engine stopped. {0} is restarting it; if this document does not come back, restart {0}.</value>
+  </data>
+  <data name="Unresponsive" xml:space="preserve">
+    <value>This tab is not responding.</value>
+  </data>
+  <data name="ButtonWait" xml:space="preserve">
+    <value>Wait</value>
+  </data>
+  <data name="ButtonReload" xml:space="preserve">
+    <value>Reload</value>
+  </data>
+  <data name="ButtonRetry" xml:space="preserve">
+    <value>Retry</value>
+  </data>
+  <data name="ButtonDismiss" xml:space="preserve">
+    <value>Dismiss</value>
+  </data>
+  <data name="EngineGaveUp" xml:space="preserve">
+    <value>The display engine keeps stopping. Restart {0}.</value>
+  </data>
+  <data name="ToolbarSave" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="ToolbarSaveTooltip" xml:space="preserve">
+    <value>Save (Ctrl+S)</value>
+  </data>
+  <data name="ToolbarSaveAs" xml:space="preserve">
+    <value>Save as...</value>
+  </data>
+  <data name="ToolbarSaveAsTooltip" xml:space="preserve">
+    <value>Save as (Ctrl+Shift+S)</value>
+  </data>
+  <data name="ButtonSave" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="ButtonDontSave" xml:space="preserve">
+    <value>Don&apos;t save</value>
+  </data>
+  <data name="ButtonCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="ButtonOverwrite" xml:space="preserve">
+    <value>Overwrite</value>
+  </data>
+  <data name="ButtonSaveAs" xml:space="preserve">
+    <value>Save as...</value>
+  </data>
+  <data name="ButtonOpen" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="ConfirmClose" xml:space="preserve">
+    <value>Save the changes to &quot;{0}&quot;?</value>
+  </data>
+  <data name="ExternalChange" xml:space="preserve">
+    <value>&quot;{0}&quot; was changed by another program since it was opened. Overwrite it with your version?</value>
+  </data>
+  <data name="ConfirmOpenLink" xml:space="preserve">
+    <value>Open this link in your browser?
+
+{0}</value>
+  </data>
+  <data name="SaveErrorReadOnly" xml:space="preserve">
+    <value>&quot;{0}&quot; is read-only. Choose another file to save your changes.</value>
+  </data>
+  <data name="SaveErrorLocked" xml:space="preserve">
+    <value>&quot;{0}&quot; is in use by another program. Choose another file to save your changes.</value>
+  </data>
+  <data name="SaveErrorAccessDenied" xml:space="preserve">
+    <value>You are not allowed to write &quot;{0}&quot;. Choose another file to save your changes.</value>
+  </data>
+  <data name="SaveErrorDiskFull" xml:space="preserve">
+    <value>The disk is full: &quot;{0}&quot; was not saved. The original file is unchanged.</value>
+  </data>
+  <data name="SaveErrorCorrupt" xml:space="preserve">
+    <value>The document could not be prepared for saving: &quot;{0}&quot; was not changed.</value>
+  </data>
+  <data name="SaveErrorFailed" xml:space="preserve">
+    <value>&quot;{0}&quot; could not be saved. The original file is unchanged.</value>
+  </data>
+  <data name="SaveErrorPutBack" xml:space="preserve">
+    <value>&quot;{0}&quot; could not be saved, and the original file could not be put back in place: {1}</value>
+  </data>
+  <data name="SaveTargetOpen" xml:space="preserve">
+    <value>&quot;{0}&quot; is open in another tab. Choose another file.</value>
+  </data>
+  <data name="SaveTimeout" xml:space="preserve">
+    <value>The document did not answer in time; it was not saved. Your changes are still there.</value>
+  </data>
+  <data name="TabsReloaded" xml:space="preserve">
+    <value>The display engine was restarted. Unsaved changes were lost in: {0}</value>
+  </data>
+  <data name="ConfirmDiscard" xml:space="preserve">
+    <value>&quot;{0}&quot; is not responding. Reloading it loses its unsaved changes. Reload anyway?</value>
+  </data>
+  <data name="SaveErrorOriginalMoved" xml:space="preserve">
+    <value>&quot;{0}&quot; was saved, but the previous version could not be removed: it is &quot;{1}&quot;.</value>
+  </data>
+  <data name="ShutdownBlockReason" xml:space="preserve">
+    <value>Unsaved changes in {0}</value>
+  </data>
+  <data name="AllFilesFilter" xml:space="preserve">
+    <value>All files (*.*)|*.*</value>
+  </data>
+  <data name="SavedDuringReload" xml:space="preserve">
+    <value>&quot;{0}&quot; was saved while the page was being reloaded, and it has changes made since. Reload to show the saved version (those changes are lost), or keep working.</value>
+  </data>
+  <data name="ToolbarSign" xml:space="preserve">
+    <value>Sign</value>
+  </data>
+  <data name="ToolbarSignTooltip" xml:space="preserve">
+    <value>Insert one of your signature images</value>
+  </data>
+  <data name="SignatureAdd" xml:space="preserve">
+    <value>Add a signature image…</value>
+  </data>
+  <data name="NoSignatures" xml:space="preserve">
+    <value>You have no signature image yet. Use &quot;Add a signature image…&quot; in the Sign menu (PNG or JPEG, 5 MB at most).</value>
+  </data>
+  <data name="SignatureRejected" xml:space="preserve">
+    <value>This file cannot be used as a signature image: only PNG or JPEG files of 5 MB at most are accepted.</value>
+  </data>
+  <data name="ImageDialogFilter" xml:space="preserve">
+    <value>Images (*.png;*.jpg;*.jpeg)|*.png;*.jpg;*.jpeg</value>
+  </data>
+  <data name="ToolbarFlatten" xml:space="preserve">
+    <value>Flatten…</value>
+  </data>
+  <data name="ToolbarFlattenTooltip" xml:space="preserve">
+    <value>Flatten and save as: annotations become part of the pages, in a new file</value>
+  </data>
+  <data name="FlattenSuggestedName" xml:space="preserve">
+    <value>{0} (flattened).pdf</value>
+  </data>
+  <data name="FlattenTargetIsSource" xml:space="preserve">
+    <value>The flattened copy cannot replace the open document: choose another file name. The original is never modified.</value>
+  </data>
+  <data name="FlattenPasswordProtected" xml:space="preserve">
+    <value>Flattening PDF files protected by an open password is not supported.</value>
+  </data>
+  <data name="FlattenFailed" xml:space="preserve">
+    <value>The document could not be flattened. Nothing was written.</value>
+  </data>
+  <data name="FlattenNoticeIntro" xml:space="preserve">
+    <value>These annotations cannot be made part of the page and will stay editable annotations:</value>
+  </data>
+  <data name="FlattenNoticeText" xml:space="preserve">
+    <value>page {0}, text &quot;{1}&quot;</value>
+  </data>
+  <data name="FlattenNoticeChars" xml:space="preserve">
+    <value> — characters not supported by the standard font: {0}</value>
+  </data>
+  <data name="FlattenNoticeOther" xml:space="preserve">
+    <value>page {0}, &quot;{1}&quot; annotation without a saved appearance</value>
+  </data>
+  <data name="FlattenNoticeMore" xml:space="preserve">
+    <value>… and {0} more</value>
+  </data>
+  <data name="FlattenFormsNotice" xml:space="preserve">
+    <value>Some form fields will be redrawn by qpdf; unsupported characters may become &quot;?&quot;.</value>
+  </data>
+  <data name="FlattenPrecheckImpossible" xml:space="preserve">
+    <value>The document could not be checked before flattening: some annotations may stay editable.</value>
+  </data>
+  <data name="ButtonContinue" xml:space="preserve">
+    <value>Continue</value>
+  </data>
+  <data name="ToolbarTools" xml:space="preserve">
+    <value>Tools</value>
+  </data>
+  <data name="RegisterAsReader" xml:space="preserve">
+    <value>Register as PDF reader</value>
+  </data>
+  <data name="UnregisterAsReader" xml:space="preserve">
+    <value>Remove the PDF reader registration</value>
+  </data>
+  <data name="Registered" xml:space="preserve">
+    <value>{0} is registered for PDF files. To make it the default reader, choose it in Windows Settings (Apps &gt; Default apps).</value>
+  </data>
+  <data name="Unregistered" xml:space="preserve">
+    <value>The PDF reader registration was removed.</value>
+  </data>
+  <data name="RegistrationFailed" xml:space="preserve">
+    <value>The registration could not be changed.</value>
+  </data>
+  <data name="OpenWindowsSettings" xml:space="preserve">
+    <value>Open Windows Settings</value>
+  </data>
+  <data name="FlattenSubtypeOther" xml:space="preserve">
+    <value>other</value>
+  </data>
+  <data name="FlattenNoticeMoreThan" xml:space="preserve">
+    <value>… and more than {0} more</value>
+  </data>
+  <data name="FlattenPostcheckImpossible" xml:space="preserve">
+    <value>The flattened copy could not be checked: some annotations may have stayed editable. Write it anyway?</value>
+  </data>
+  <data name="SignatureFailed" xml:space="preserve">
+    <value>The signature image could not be inserted. Try again once the document is loaded and not being saved.</value>
+  </data>
+  <data name="RegistryDocumentName" xml:space="preserve">
+    <value>PDF Document</value>
+  </data>
+  <data name="RegistryAppDescription" xml:space="preserve">
+    <value>PDF reader with annotations, forms and signature images</value>
+  </data>
+  <data name="AttachmentRefused" xml:space="preserve">
+    <value>The attachment &quot;{0}&quot; was not saved: {1} saves attachments only as documents and images (PDF, pictures, text, Office and OpenDocument files).</value>
+  </data>
+  <data name="MenuFile" xml:space="preserve">
+    <value>&amp;File</value>
+  </data>
+  <data name="MenuOpen" xml:space="preserve">
+    <value>&amp;Open…</value>
+  </data>
+  <data name="MenuRecent" xml:space="preserve">
+    <value>&amp;Recent files</value>
+  </data>
+  <data name="MenuRecentEmpty" xml:space="preserve">
+    <value>(empty)</value>
+  </data>
+  <data name="MenuRecentClear" xml:space="preserve">
+    <value>&amp;Clear recent files</value>
+  </data>
+  <data name="MenuSave" xml:space="preserve">
+    <value>&amp;Save</value>
+  </data>
+  <data name="MenuSaveAs" xml:space="preserve">
+    <value>Save &amp;As…</value>
+  </data>
+  <data name="MenuFlatten" xml:space="preserve">
+    <value>&amp;Flatten and Save As…</value>
+  </data>
+  <data name="MenuCloseTab" xml:space="preserve">
+    <value>&amp;Close tab</value>
+  </data>
+  <data name="MenuExit" xml:space="preserve">
+    <value>E&amp;xit</value>
+  </data>
+  <data name="ShortcutOpen" xml:space="preserve">
+    <value>Ctrl+O</value>
+  </data>
+  <data name="ShortcutSave" xml:space="preserve">
+    <value>Ctrl+S</value>
+  </data>
+  <data name="ShortcutSaveAs" xml:space="preserve">
+    <value>Ctrl+Shift+S</value>
+  </data>
+  <data name="ShortcutCloseTab" xml:space="preserve">
+    <value>Ctrl+W</value>
+  </data>
+  <data name="RecentMissing" xml:space="preserve">
+    <value>&quot;{0}&quot; was not found. It was removed from the recent files.</value>
+  </data>
+  <data name="SaveNotCleaned" xml:space="preserve">
+    <value>Saved. {0} could not rewrite the file this time: content deleted since the file was opened may still be inside it.</value>
+  </data>
+  <data name="SaveIncremental" xml:space="preserve">
+    <value>This document is signed or encrypted: changes are appended to the file so that signatures stay valid. Content you delete stays inside the file.</value>
+  </data>
+  <data name="DropNetworkRefused" xml:space="preserve">
+    <value>The dropped files were not opened: {0} of them are on a network location. Drop network files on the tab bar instead.</value>
+  </data>
+  <data name="MenuManageSignatures" xml:space="preserve">
+    <value>Manage signatures…</value>
+  </data>
+  <data name="SignatureManagerTitle" xml:space="preserve">
+    <value>Manage signatures</value>
+  </data>
+  <data name="ButtonSetDefault" xml:space="preserve">
+    <value>Set as default</value>
+  </data>
+  <data name="ButtonRename" xml:space="preserve">
+    <value>Rename…</value>
+  </data>
+  <data name="ButtonDelete" xml:space="preserve">
+    <value>Delete…</value>
+  </data>
+  <data name="ButtonAdd" xml:space="preserve">
+    <value>Add…</value>
+  </data>
+  <data name="ButtonOpenFolder" xml:space="preserve">
+    <value>Open folder</value>
+  </data>
+  <data name="ButtonClose" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="ButtonOk" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="ButtonCopy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="MenuAbout" xml:space="preserve">
+    <value>About {0}</value>
+  </data>
+  <data name="AboutTitle" xml:space="preserve">
+    <value>About {0}</value>
+  </data>
+  <data name="AboutBuild" xml:space="preserve">
+    <value>Build: commit {0}</value>
+  </data>
+  <data name="AboutBuildDirty" xml:space="preserve">
+    <value>Build: commit {0} plus uncommitted changes</value>
+  </data>
+  <data name="AboutBuildUnknown" xml:space="preserve">
+    <value>Build: commit unknown</value>
+  </data>
+  <data name="AboutFolder" xml:space="preserve">
+    <value>Folder: {0}</value>
+  </data>
+  <data name="AboutPdfjs" xml:space="preserve">
+    <value>pdf.js: {0}</value>
+  </data>
+  <data name="AboutRuntime" xml:space="preserve">
+    <value>.NET: {0}</value>
+  </data>
+  <data name="AboutWebView2" xml:space="preserve">
+    <value>WebView2 runtime: {0}</value>
+  </data>
+  <data name="AboutUnavailable" xml:space="preserve">
+    <value>not started yet</value>
+  </data>
+  <data name="SignatureDefaultTag" xml:space="preserve">
+    <value>Default</value>
+  </data>
+  <data name="SignatureRenameTitle" xml:space="preserve">
+    <value>New name of the signature:</value>
+  </data>
+  <data name="SignatureNameEmpty" xml:space="preserve">
+    <value>The name cannot be empty.</value>
+  </data>
+  <data name="SignatureNameEdges" xml:space="preserve">
+    <value>The name cannot start or end with a space or a period.</value>
+  </data>
+  <data name="SignatureNameChar" xml:space="preserve">
+    <value>The name cannot contain &quot;{0}&quot;.</value>
+    <comment>{0} = the refused character</comment>
+  </data>
+  <data name="SignatureNameReserved" xml:space="preserve">
+    <value>This name is reserved by Windows. Choose another name.</value>
+  </data>
+  <data name="SignatureNameTooLong" xml:space="preserve">
+    <value>The name is too long.</value>
+  </data>
+  <data name="SignatureNameTaken" xml:space="preserve">
+    <value>A signature named &quot;{0}&quot; already exists.</value>
+    <comment>{0} = the name typed</comment>
+  </data>
+  <data name="SignatureMissing" xml:space="preserve">
+    <value>The signature &quot;{0}&quot; is no longer in the signatures folder.</value>
+    <comment>{0} = signature name</comment>
+  </data>
+  <data name="SignatureRenameFailed" xml:space="preserve">
+    <value>The signature could not be renamed. The file may be in use or read-only.</value>
+  </data>
+  <data name="SignatureDeleteConfirm" xml:space="preserve">
+    <value>Move &quot;{0}&quot; to the Recycle Bin?</value>
+    <comment>{0} = signature name</comment>
+  </data>
+  <data name="SignatureDeleteFailed" xml:space="preserve">
+    <value>The signature could not be moved to the Recycle Bin.</value>
+  </data>
+  <data name="ToolbarSignDefaultTooltip" xml:space="preserve">
+    <value>Sign with &quot;{0}&quot;</value>
+    <comment>{0} = signature name</comment>
+  </data>
+  <data name="ToolbarSignPagesTooltip" xml:space="preserve">
+    <value>Save the page changes to sign</value>
+  </data>
+  <data name="MenuRestoreSession" xml:space="preserve">
+    <value>Reopen last session at startup</value>
+  </data>
+  <data name="PagesLockedPassword" xml:space="preserve">
+    <value>This document is protected by a password: its pages cannot be reorganised.</value>
+  </data>
+  <data name="PagesUnsaved" xml:space="preserve">
+    <value>Pages changed — not saved. Annotation tools are unavailable until you save.</value>
+  </data>
+  <data name="ButtonUndoPageChanges" xml:space="preserve">
+    <value>Undo page changes</value>
+  </data>
+  <data name="PagesLockedAnnotated" xml:space="preserve">
+    <value>This document has annotations: pages can be selected and exported, but not moved, deleted or inserted. Flatten it first to reorganise the flattened copy. (Annotations deleted and saved in this tab still count until the document is reopened.)</value>
+  </data>
+  <data name="PagesLockedUnsaved" xml:space="preserve">
+    <value>Save your changes (Ctrl+S) before selecting or changing pages.</value>
+  </data>
+  <data name="ButtonFlattenSaveAs" xml:space="preserve">
+    <value>Flatten and save as…</value>
+  </data>
+  <data name="PagesSaveFailed" xml:space="preserve">
+    <value>The page changes of &quot;{0}&quot; could not be saved. Nothing was written.</value>
+    <comment>{0} = document name</comment>
+  </data>
+  <data name="PagesConflict" xml:space="preserve">
+    <value>&quot;{0}&quot; has both page changes and annotation or form changes; nothing was written. Undo the page changes, or save the other changes first.</value>
+    <comment>{0} = document name</comment>
+  </data>
+  <data name="InsertPasswordProtected" xml:space="preserve">
+    <value>&quot;{0}&quot; is protected by a password and cannot be inserted.</value>
+    <comment>{0} = file name</comment>
+  </data>
+  <data name="InsertAnnotated" xml:space="preserve">
+    <value>&quot;{0}&quot; contains annotations. Flatten it first (Flatten and save as…), then insert the flattened copy.</value>
+    <comment>{0} = file name</comment>
+  </data>
+  <data name="InsertCheckFailed" xml:space="preserve">
+    <value>&quot;{0}&quot; could not be checked and was not inserted.</value>
+    <comment>{0} = file name</comment>
+  </data>
+  <data name="InsertFailed" xml:space="preserve">
+    <value>The pages of &quot;{0}&quot; could not be inserted.</value>
+    <comment>{0} = file name</comment>
+  </data>
+  <data name="InsertTooLarge" xml:space="preserve">
+    <value>The pages of &quot;{0}&quot; were not inserted: the document would exceed {1:N0} pages or {2} MB, the most that can be opened.</value>
+    <comment>{0} = file name, {1} = page limit, {2} = size limit in MB</comment>
+  </data>
+  <data name="ExportFailed" xml:space="preserve">
+    <value>The selected pages could not be exported.</value>
+  </data>
+  <data name="SignedPages" xml:space="preserve">
+    <value>&quot;{0}&quot; is digitally signed. Changing its pages invalidates the signature. Continue?</value>
+    <comment>{0} = document name</comment>
+  </data>
+  <data name="ExportPagesFileName" xml:space="preserve">
+    <value>{0} (pages).pdf</value>
+    <comment>{0} = document name without extension</comment>
+  </data>
+  <data name="PagesRepaired" xml:space="preserve">
+    <value>The document was damaged and has been repaired by the rewrite: check the result.</value>
+  </data>
+  <data name="PagesRepairedSameFile" xml:space="preserve">
+    <value>"{0}" is damaged: rewriting its pages repaired it. The file was not changed. Save the result as a new file?</value>
+    <comment>{0} = document name</comment>
+  </data>
+  <data name="PagesSaveDiscard" xml:space="preserve">
+    <value>Changes made to "{0}" while its pages were being saved would be lost. Save the pages anyway?</value>
+    <comment>{0} = document name</comment>
+  </data>
+</root>
