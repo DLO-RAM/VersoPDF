@@ -1,3 +1,4 @@
+using VersoPdf.Documents;
 using VersoPdf.Localization;
 
 namespace VersoPdf.App;
@@ -22,19 +23,24 @@ public static class FileDialogs
         _ => s_pdf,
     };
 
+    // The document's folder, or Documents for an attachment opened from a mail: its temporary folder is no place to save (F5).
+    static string? FolderOf(string documentPath) => MailAttachments.IsTemporaryCopy(documentPath)
+        ? Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)
+        : Path.GetDirectoryName(documentPath);
+
     // The active document's folder; without one, Windows' last PDF folder.
     public static FileDialogRequest Open(string? activeDocumentPath) =>
-        new(FileDialogPurpose.PdfOpen, activeDocumentPath is null ? null : Path.GetDirectoryName(activeDocumentPath), null);
+        new(FileDialogPurpose.PdfOpen, activeDocumentPath is null ? null : FolderOf(activeDocumentPath), null);
 
     public static FileDialogRequest SaveAs(string documentPath) =>
-        new(FileDialogPurpose.PdfSave, Path.GetDirectoryName(documentPath), Path.GetFileName(documentPath));
+        new(FileDialogPurpose.PdfSave, FolderOf(documentPath), Path.GetFileName(documentPath));
 
     public static FileDialogRequest Flatten(string documentPath) =>
-        new(FileDialogPurpose.PdfSave, Path.GetDirectoryName(documentPath), Strings.Format(Strings.FlattenSuggestedName, Path.GetFileNameWithoutExtension(documentPath)));
+        new(FileDialogPurpose.PdfSave, FolderOf(documentPath), Strings.Format(Strings.FlattenSuggestedName, Path.GetFileNameWithoutExtension(documentPath)));
 
     // F21: "Export selected…" — the document's folder, "<name> (pages).pdf".
     public static FileDialogRequest ExportPages(string documentPath) =>
-        new(FileDialogPurpose.PdfSave, Path.GetDirectoryName(documentPath), Strings.Format(Strings.ExportPagesFileName, Path.GetFileNameWithoutExtension(documentPath)));
+        new(FileDialogPurpose.PdfSave, FolderOf(documentPath), Strings.Format(Strings.ExportPagesFileName, Path.GetFileNameWithoutExtension(documentPath)));
 
     // Its own folder memory: choosing an image never moves the PDF dialogs.
     public static FileDialogRequest SignatureImage() => new(FileDialogPurpose.SignatureImage, null, null);

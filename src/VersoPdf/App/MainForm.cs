@@ -646,6 +646,8 @@ public sealed partial class MainForm : Form
             SaveError(WriteOutcome.Failed, Strings.SaveTimeout);
             return false;
         }
+        // F5: an attachment opened from a mail is never saved in the mail client's temporary folder without asking.
+        saveAs |= MailAttachments.IsTemporaryCopy(tab.Path);
         var target = tab.Path;
         var sameFile = true;
         if (saveAs)
