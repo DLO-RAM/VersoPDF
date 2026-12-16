@@ -30,6 +30,8 @@ public sealed record PagesGuardMessage(string Reason) : BridgeMessage;
 public sealed record AnnotateBlockedMessage : BridgeMessage;
 public sealed record InsertRequestMessage(int After) : BridgeMessage;
 public sealed record ExportRequestMessage(int Count) : BridgeMessage;
+// Turns: quarter turns clockwise of the Count selected pages, 1 (right) or 3 (left).
+public sealed record RotateRequestMessage(int Count, int Turns) : BridgeMessage;
 public sealed record PageOrderReadyMessage(int RequestId, int Count) : BridgeMessage;
 public sealed record PageOrderWrittenMessage(int RequestId) : BridgeMessage;
 public sealed record PageOrderFailedMessage(int RequestId, string Reason) : BridgeMessage;
@@ -73,7 +75,7 @@ public sealed class BridgeValidator(string origin)
     int _lastSeq;
     int _requestId;
     Phase _phase;
-    // Current page count: loaded, then each pagesState (F21: insertRequest and exportRequest are bounded by it).
+    // Current page count: loaded, then each pagesState (F21: insertRequest, exportRequest and rotateRequest are bounded by it).
     int _count;
 
     public int ParseCount { get; private set; }
@@ -123,10 +125,11 @@ public sealed class BridgeValidator(string origin)
             }, l),
             LastPageMessage or CheckedMessage when !_loaded => BridgeResult.Reject("before loaded"),
             PagesStateMessage or PagesToolsMessage or PagesBlockedMessage or PagesGuardMessage or AnnotateBlockedMessage
-                or InsertRequestMessage or ExportRequestMessage or PagesPolicyAppliedMessage when !_loaded => BridgeResult.Reject("before loaded"),
+                or InsertRequestMessage or ExportRequestMessage or RotateRequestMessage or PagesPolicyAppliedMessage when !_loaded => BridgeResult.Reject("before loaded"),
             PagesStateMessage s => Mark(() => _count = s.Count, s),
             InsertRequestMessage i when i.After > _count => BridgeResult.Reject("after"),
             ExportRequestMessage x when x.Count > _count => BridgeResult.Reject("count"),
+            RotateRequestMessage t when t.Count > _count => BridgeResult.Reject("count"),
             PageOrderReadyMessage p when p.RequestId != _requestId || _phase != Phase.Requested => BridgeResult.Reject("request"),
             PageOrderReadyMessage p => Mark(() => _phase = Phase.Ready, p),
             PageOrderWrittenMessage w when w.RequestId != _requestId || _phase != Phase.Ready => BridgeResult.Reject("request"),
@@ -209,6 +212,8 @@ public sealed class BridgeValidator(string origin)
             "annotateBlocked" when Keys(props) => new AnnotateBlockedMessage(),
             "insertRequest" when Keys(props, "after") && Int("after") is >= 1 and <= MaxPages => new InsertRequestMessage(Int("after")),
             "exportRequest" when Keys(props, "count") && Int("count") is >= 1 and <= MaxPages => new ExportRequestMessage(Int("count")),
+            "rotateRequest" when Keys(props, "count", "turns") && Int("count") is >= 1 and <= MaxPages && Int("turns") is 1 or 3
+                => new RotateRequestMessage(Int("count"), Int("turns")),
             "pageOrderReady" when Keys(props, "requestId", "count") && Int("requestId") >= 1 && Int("count") is >= 1 and <= MaxPages
                 => new PageOrderReadyMessage(Int("requestId"), Int("count")),
             "pagesPolicyApplied" when Keys(props, "seq") && Int("seq") >= 1 => new PagesPolicyAppliedMessage(Int("seq")),

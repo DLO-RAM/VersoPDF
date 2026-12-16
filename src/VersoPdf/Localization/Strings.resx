@@ -515,6 +515,15 @@
     <value>{0} (pages).pdf</value>
     <comment>{0} = document name without extension</comment>
   </data>
+  <data name="PagesRotateRight" xml:space="preserve">
+    <value>Rotate pages right</value>
+  </data>
+  <data name="PagesRotateLeft" xml:space="preserve">
+    <value>Rotate pages left</value>
+  </data>
+  <data name="RotateFailed" xml:space="preserve">
+    <value>The pages of &quot;{0}&quot; could not be rotated. The document is unchanged.</value>
+  </data>
   <data name="PagesRepaired" xml:space="preserve">
     <value>The document was damaged and has been repaired by the rewrite: check the result.</value>
   </data>

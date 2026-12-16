@@ -8,7 +8,7 @@ VersoPDF is a PDF reader for Windows 11 with tabs. The stock pdf.js viewer runs 
 
 Priorities, in order: never damage the user's files; keep untrusted PDF content inside the WebView2 renderer and qpdf; keep pdf.js unmodified, so that a pdf.js security update is a version change plus a green test suite; start and open documents fast (nothing is added to startup or to opening a file unless it is deferred).
 
-Out of scope: editing existing text, OCR, cryptographic signatures, macOS and Linux, recovery of unsaved annotations after a crash or a session restore, an installer, XFA forms, flattening PDFs with an open password, saved page rotation, a choice of free-text font (pdf.js writes Helvetica with WinAnsi encoding).
+Out of scope: editing existing text, OCR, cryptographic signatures, macOS and Linux, recovery of unsaved annotations after a crash or a session restore, an installer, XFA forms, flattening PDFs with an open password, a choice of free-text font (pdf.js writes Helvetica with WinAnsi encoding).
 
 ## Process model
 
@@ -72,7 +72,7 @@ Tests carry `[Trait("Req", "<ID>")]` with these IDs; code comments cite them.
 | F18 | Dark "Graphite" theme for the whole interface, pdf.js included; pages stay white; Windows high contrast disables it. |
 | F19 | Manage signatures: rename, delete to the Recycle Bin, choose the default; no preview drawn by the host. |
 | F20 | Session restored lazily at startup; Ctrl+Shift+T reopens the last closed tab. |
-| F21 | Organise pages from the pdf.js thumbnails (move, delete, copy, cut, paste, export a selection, insert a PDF), written by qpdf from the base: the saved version, or the unsaved result of an insertion. A document with markup annotations allows selection and export only; a signed document needs the user's explicit consent; an open-password document has no page tools. |
+| F21 | Organise pages from the pdf.js thumbnails (move, delete, copy, cut, paste, rotate, export a selection, insert a PDF), written by qpdf from the base: the saved version, or the unsaved result of an insertion or a rotation. A document with markup annotations allows selection, rotation and export only; a signed document needs the user's explicit consent; an open-password document has no page tools. |
 | F22 | About box: version, honest build commit, folder of the running exe, pdf.js, .NET and WebView2 versions. |
 | F23 | In page scroll mode, a scrollbar spans the whole document and shows the target page while dragging. |
 | L10N | Every host string is externalised (CA1303 is an error in `src/`); pdf.js follows the application language. |
@@ -122,7 +122,7 @@ Design facts, chosen knowingly:
 
 - Page to host: `chrome.webview.postMessage`; host to page: `PostWebMessageAsJson`. Bytes never travel as JSON: page to host (saved bytes, page orders) they go through WebView2 shared buffers that the host allocates at the announced size; host to page, document bytes are served at `/doc/`.
 - The schema is closed. `BridgeValidator` checks the source URL, the size before parsing, the depth, duplicate properties, the version, the type, exactly the listed fields, integer literals and ordinal enumerations, then the state rules (`ready` first, answers only to the request in progress). It never throws; rejected messages are counted and logged with a rate limit. The page trusts its host less formally: it checks `v`, `type` and the type of each field it uses, and ignores anything else.
-- Most commands start in the native UI; otherwise the page answers host requests or reports state. Four page messages start something, each bounded by the validator and the tab's state: `insertRequest` and `exportRequest` open a host dialog, `pagesGuard` asks the signed-document question, `filesDropped` opens the dropped files in tabs without a dialog (one drop at a time per tab). A compromised page can at worst open files the user dropped, or cause banners and dialogs the user cancels.
+- Most commands start in the native UI; otherwise the page answers host requests or reports state. Five page messages start something, each bounded by the validator and the tab's state: `insertRequest` and `exportRequest` open a host dialog, `rotateRequest` turns the selected pages in an unsaved copy, `pagesGuard` asks the signed-document question, `filesDropped` opens the dropped files in tabs without a dialog (one drop at a time per tab). A compromised page can at worst open files the user dropped, or cause banners and dialogs the user cancels.
 - Versioning: every message carries `v`; host and `bridge.js` ship together, so there is no negotiation. A schema change updates `bridge.js`, `BridgeValidator` and its tests together; a breaking change bumps `v` on both sides.
 - No message carries a path (S1). `bridge.js` displays no text: the host shows everything in its language (the only exception is the page number bubble of F23: digits and the document's page labels).
 
@@ -144,7 +144,7 @@ A save asks the page for its bytes (`saveDocument`, or the original bytes when n
 qpdf has four roles, all through `QpdfRunner` (S5) on private copies, each with its own acceptance rule:
 
 - Cleaner (`DocumentCleaner`, F14): rewrites every save without old revisions; signed or encrypted files stay incremental. Accepted on exit code 0 only, an output of at most 1 GiB (a larger one is never read), the file shape and the page count the tab reported; otherwise pdf.js's bytes are written with a banner, never a failed save, and after a qpdf limit (time, memory, crash, output over 1 GiB) the tab stops cleaning.
-- Pages (`PageWriter`, F21): writes reorders, extracts and insertions from the base, pdf.js supplying only the wanted order. An insertion whose result would exceed the page limit of the bridge (100 000) is refused before `--pages`. Accepted on exit code 0 or 3, the file shape and the expected page count; with 3 (qpdf repaired a damaged file) the original is never overwritten, a Save As is offered instead.
+- Pages (`PageWriter`, F21): writes reorders, extracts, rotations and insertions from the base, pdf.js supplying only the wanted order. An insertion whose result would exceed the page limit of the bridge (100 000) is refused before `--pages`. Accepted on exit code 0 or 3, the file shape and the expected page count; with 3 (qpdf repaired a damaged file) the original is never overwritten, a Save As is offered instead.
 - Flatten (`FlattenService`, F6): writes a new file. A password check without an answer from qpdf (missing, time or memory limit, crash, unknown exit code) fails at once, without a question. Accepted on exit code 0 or 3, at most 1 GiB, a post-check of the annotations that remain (shown before writing) and `qpdf --check`; there is no page count.
 - Markup check (`MarkupScan`): lists the markup annotations of a file to insert.
 
@@ -170,6 +170,7 @@ Measured behaviours that justify choices in the code: the fact, then the consequ
 - The pdf.js page rebuild (`extractPages`) loses form values, shows hidden optional-content layers, drops XMP, `/Lang`, `/MarkInfo`, `/PageMode`, `/PageLayout` and `/ViewerPreferences`, breaks `/PageLabels`, changes `/ID` and moves a signature dictionary into an object stream. → Page writes use `qpdf --pages` (F21).
 - During a page reorder, pdf.js loses or moves unsaved annotations (an editor of a deleted page is written on the page that takes its place; closing the Undo bar deletes an editor of another page). → No reorganisation of an annotated document, and annotation tools are off while page changes are unsaved.
 - Saving annotations, then reordering, puts new annotations on the wrong pages (editors are numbered in displayed order). → Page operations start from the saved version with no editor in progress.
+- pdf.js's "Rotate clockwise" turns the view of every page, never the document. → Saved rotation is a separate item of the pages panel (F21).
 - The pages panel's "+" replaces the document in the page, and "Export selected…" downloads the extract under the document's name. → Both are intercepted and done by the host; a download named like the document is cancelled.
 - Undoing the only deletion leaves an identity page mapping, and `pagesCount` stays the original count after a paste. → An identity mapping counts as unchanged; the count comes from `pagesMapper.pagesNumber`.
 - With no page checked, Delete in the thumbnails deletes the annotation selected on the document. → `bridge.js` stops Delete and Backspace inside the pages panel.
@@ -188,6 +189,7 @@ Measured behaviours that justify choices in the code: the fact, then the consequ
 - `--decode-level=none --compress-streams=n` rewrites the whole file without orphan objects and copies streams unchanged; exit 3 means qpdf repaired a damaged file. → The cleaner uses these options and accepts exit 0 only.
 - qpdf keeps `/ID[0]` and creates one when missing. → A file without `/ID` gets a new pdf.js fingerprint once (its last page read is forgotten once); page writes keep the F11 key.
 - `--pages` keeps the catalogue, form values, layers, metadata, page labels and owner-password encryption, retargets links and outline entries, leaves an entry to a deleted page without destination, and does not take the outline of an inserted file. `--empty` drops the catalogue (hidden layers would show). → `PageWriter` always starts from the base document, never `--empty`.
+- `--rotate` counts pages after `--pages`, adds to the rotation a page has, and turns one copy of a page without the other. → A rotation carries the order shown and the positions to turn; the page sends those as negative numbers (F21).
 - qpdf accepts an `@file` argument list. → The page list goes through `pages.args` and never meets a command-line length limit.
 - `--remove-structure` removes the structure tree of the whole document. → Not used; a deleted page's structure element remains (accepted limitation).
 - qpdf starts no child process. → `ActiveProcessLimit = 1` costs nothing. qpdf is in the Job Object from its creation, so the job refuses any child process from its first instruction. Starting it and then assigning it would leave it without limits until the assignment; .NET `Process.Start` cannot name a job, hence `QpdfProcess` and its own command-line quoting (the C runtime rules).

@@ -11,7 +11,7 @@ A personal project, shared as is: English interface, no installer, unsigned exec
 - Annotations: free text, drawing, highlight, images. A **Sign** button inserts a saved signature image in one click.
 - PDF forms: fill in and save.
 - **Flatten and save as…**: merges the annotations into the page content. The original file is never modified.
-- Page organisation from the thumbnails: move, delete, copy, cut and paste pages, extract a selection to a new PDF, insert another PDF.
+- Page organisation from the thumbnails: move, delete, copy, cut, paste and rotate pages, extract a selection to a new PDF, insert another PDF.
 - Safe saving: a write never damages the original, and the app asks before closing a tab with unsaved changes. Deleted annotations leave no trace in the saved file (except in digitally signed or encrypted PDFs, which are saved incrementally to keep their signatures).
 - Session restore, recent files, Ctrl+Shift+T to reopen a closed tab. Window position and preferences are kept per PC, and the window always comes back on a visible screen.
 - Dark "Graphite" theme for the whole interface. Pages stay white.

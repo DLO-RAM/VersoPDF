@@ -23,7 +23,11 @@ public sealed record PageDrop(IReadOnlyList<string> Paths, int Refused);
 
 // F21: the page order the page gave (source pages, 1-based), or why there is none (notAltered, annotations, noSelection,
 // pdfjsError, invalid, timeout, busy, closed, reloaded, noDocument).
-public sealed record PageOrderResult(int[]? Pages, string? Failure);
+public sealed record PageOrderResult(int[]? Pages, string? Failure)
+{
+    // Purpose rotate: the 1-based positions to turn.
+    public int[] Turned { get; init; } = [];
+}
 
 // F21: the last pagesTools message: level full | select | none, reason none | checking | annotated | unsaved.
 public sealed record PagesToolsState(string Level, string Reason);
@@ -98,6 +102,7 @@ public sealed class DocumentTab : IDisposable
     // F21: a page order request, the page to show after a reload of ReloadWith, the last pagesLocked banner.
     TaskCompletionSource<PageOrderResult>? _pendingOrder;
     int _orderCount;
+    string _orderPurpose = "";
     int _orderSeq;
     int _policySeq;
     int _policyApplied;
@@ -242,6 +247,7 @@ public sealed class DocumentTab : IDisposable
     public event EventHandler? PagesGuard;
     public event EventHandler<int>? InsertRequested;  // after (position)
     public event EventHandler<int>? ExportRequested;  // number of selected pages
+    public event EventHandler<int>? RotateRequested;  // quarter turns clockwise
     // Unsaved changes were lost by a crash or a reload.
     public bool ChangesLost { get; private set; }
     // Changes lost when the engine stopped, kept until the window reports them (the working copy survives).
@@ -744,7 +750,7 @@ public sealed class DocumentTab : IDisposable
         }
     }
 
-    // F21: the page order for purpose save | flatten | export | insert, through the same one-request-at-a-time
+    // F21: the page order for purpose save | flatten | export | insert | rotate, through the same one-request-at-a-time
     // machine as the bytes of a save: pageOrderRequest -> pageOrderReady {count} -> shared buffer -> pageOrderWritten.
     // The entries are checked against the base's page count (PageOrder.Validate); anything else fails, nothing is written.
     public async Task<PageOrderResult> RequestPageOrderAsync(string purpose)
@@ -766,6 +772,7 @@ public sealed class DocumentTab : IDisposable
         try
         {
             _validator.BeginRequest(id);
+            _orderPurpose = purpose;
             PagesBusy = true; // the page locks itself on this request, whatever it answers
             Changed?.Invoke(this, EventArgs.Empty);
             core.PostWebMessageAsJson(JsonSerializer.Serialize(new { v = 1, type = "pageOrderRequest", requestId = id, purpose }));
@@ -812,8 +819,10 @@ public sealed class DocumentTab : IDisposable
             var bytes = new byte[_orderCount * 4];
             using (var stream = buffer.OpenStream()) stream.ReadExactly(bytes);
             var pages = PageOrder.Read(bytes, _orderCount);
+            int[] turned = [];
+            if (_orderPurpose == "rotate") (pages, turned) = PageOrder.ReadTurned(pages);
             if (PageOrder.Validate(pages, NumPages ?? 0))
-                pending.TrySetResult(new PageOrderResult(pages, null));
+                pending.TrySetResult(new PageOrderResult(pages, null) { Turned = turned });
             else
             {
                 Log.Write($"tab {Origin}: page order refused (out of bounds)");
@@ -1420,6 +1429,9 @@ public sealed class DocumentTab : IDisposable
                 break;
             case ExportRequestMessage m:
                 ExportRequested?.Invoke(this, m.Count);
+                break;
+            case RotateRequestMessage m:
+                RotateRequested?.Invoke(this, m.Turns);
                 break;
             case PagesPolicyAppliedMessage m:
                 if (m.Seq <= _policySeq) _policyApplied = Math.Max(_policyApplied, m.Seq);

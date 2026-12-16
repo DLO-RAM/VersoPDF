@@ -1149,6 +1149,8 @@ public sealed partial class MainForm : Form
             ["dark"] = Graphite.Applied,
             ["themeCss"] = Graphite.Applied ? ThemeCss.Build() : "",
             ["markupSubtypes"] = MarkupScan.MarkupSubtypes, // the single list (F21)
+            ["rotateRightLabel"] = Strings.PagesRotateRight, // F21: items added to pdf.js's "Manage" menu
+            ["rotateLeftLabel"] = Strings.PagesRotateLeft,
         });
         return _bridgeScript + "(" + config + ");";
     }

@@ -69,6 +69,9 @@
 //     of PDFViewerApplication._initializePageLabels
 //     (reproduced, with the public getPageLabels() and the option disablePageLabels); eventBus "presentationmodechanged";
 //     plus internals 10 and 15                                          E-PJ-16
+// 26. F21 rotation: #viewsManagerStatusActionOptions, the "Manage" menu, gets two items, styled as pdf.js's own (class noIcon) and
+//     enabled with its "Export selected…" (both need a selection only). pdf.js moves through a fixed list of items: the arrow keys,
+//     Home and End are handled here                                     E-PJ-19
 // 24. F4: the contenteditable of a .freeTextEditor (a free text in edition) inside #viewer, pdf.js's window "resize" listener, and
 //     pdfViewer.update() (draws the visible pages)                      E-F4-05, E-F4-07
 (config => {
@@ -256,6 +259,29 @@
     if (prefs.defaultZoom !== undefined) official.defaultZoomValue = String(prefs.defaultZoom);
     for (const [name, value] of Object.entries(official)) options.set(name, value);
 
+    // F21 (internal 26): "Rotate pages right / left" in the "Manage" menu of the pages panel, before pdf.js builds that menu.
+    const exportButton = document.getElementById("viewsManagerStatusActionExport");
+    const rotateItems = [["versoRotateRight", config.rotateRightLabel, 1], ["versoRotateLeft", config.rotateLeftLabel, 3]].map(([id, label, turns]) => {
+      const item = document.createElement("button");
+      item.id = id;
+      item.className = "noIcon";
+      item.type = "button";
+      item.tabIndex = -1;
+      item.disabled = true;
+      item.dataset.turns = String(turns);
+      item.setAttribute("role", "menuitem");
+      const text = document.createElement("span");
+      text.textContent = label ?? "";
+      item.append(text);
+      exportButton?.before(item);
+      return item;
+    });
+    if (exportButton) {
+      new MutationObserver(() => {
+        for (const item of rotateItems) item.disabled = exportButton.disabled;
+      }).observe(exportButton, { attributes: true, attributeFilter: ["disabled"] });
+    }
+
     const app = window.PDFViewerApplication;
     const lib = globalThis.pdfjsLib;
     const failureReason = error =>
@@ -336,6 +362,7 @@
     let orderRequest = 0;
     let orderBytes = null;
     let exportPositions = [];
+    let rotatePositions = [];
     let editorMode = 0;
     let lastAnnotateBlocked = -1e9;
     const hasEditor = () => {
@@ -782,6 +809,17 @@
       post({ type: "pagesBlocked", reason });
       return false;
     };
+    // Keys of the "Manage" menu: every item that can be used, ours included (internal 26).
+    window.addEventListener("keydown", e => {
+      const menu = e.target instanceof Element ? e.target.closest("#viewsManagerStatusActionOptions") : null;
+      const step = { ArrowDown: 1, ArrowUp: -1, Home: 0, End: 0 }[e.key];
+      if (!menu || step === undefined) return;
+      const items = [...menu.querySelectorAll("button:not(:disabled)")];
+      if (items.length === 0) return;
+      stop(e);
+      const at = items.indexOf(e.target.closest("button"));
+      items.at(e.key === "Home" ? 0 : e.key === "End" ? -1 : (at + step) % items.length).focus();
+    }, true);
     const checkedPositions = () => [...document.querySelectorAll("#thumbnailsView .thumbnail > input[type=checkbox]:checked")]
       .map(box => parseInt(box.parentElement?.getAttribute("page-number") ?? "", 10))
       .filter(Number.isInteger);
@@ -809,6 +847,21 @@
         if (positions.length === 0) return;
         exportPositions = positions;
         post({ type: "exportRequest", count: positions.length });
+        return;
+      }
+      // "Rotate pages": written by the host with qpdf. The pages keep their order, so a document with saved annotations allows it too
+      // (level select); a signed one asks first.
+      const rotateItem = rotateItems.find(item => item.contains(target));
+      if (rotateItem) {
+        if (!selectAllowed()) return;
+        const positions = checkedPositions();
+        if (positions.length === 0) return;
+        if (pagesLocked) {
+          post({ type: "pagesGuard", reason: "signed" });
+          return;
+        }
+        rotatePositions = positions;
+        post({ type: "rotateRequest", count: positions.length, turns: Number(rotateItem.dataset.turns) });
         return;
       }
       const menuItem = target.closest("#viewsManagerStatusActionCopy, #viewsManagerStatusActionCut, #viewsManagerStatusActionDelete");
@@ -1128,7 +1181,7 @@
         check();
       }
       // F21: the page order for the host, and the signature warning of a signed document.
-      else if (m.type === "pageOrderRequest" && Number.isInteger(m.requestId) && ["save", "flatten", "export", "insert"].includes(m.purpose))
+      else if (m.type === "pageOrderRequest" && Number.isInteger(m.requestId) && ["save", "flatten", "export", "insert", "rotate"].includes(m.purpose))
         pageOrder(m.requestId, m.purpose);
       // The host's policy for this load (F21), confirmed with its seq (the tests wait for it rather than sleep).
       else if (m.type === "pagesPolicy" && Number.isInteger(m.seq) && m.seq >= 1 && typeof m.locked === "boolean"
@@ -1155,8 +1208,8 @@
         else pendingPage = m.page;
       }
     });
-    // F21: save or flatten (changed pages only: notAltered otherwise), insert (the current order) or export (the selected
-    // positions, as source pages). Never with an unsaved annotation or form value: the host writes from the saved version.
+    // F21: save or flatten (changed pages only: notAltered otherwise), insert (the current order), rotate (the current order, the
+    // pages to turn as negative numbers) or export (the selected positions, as source pages). Never with an unsaved annotation or form value: the host writes from the saved version.
     // The list goes as little-endian 32-bit integers in the host's shared buffer.
     function pageOrder(id, purpose) {
       const fail = reason => post({ type: "pageOrderFailed", requestId: id, reason });
@@ -1175,7 +1228,7 @@
           return;
         }
         // An editor saved earlier is in the saved version: it only matters with changed pages (which cannot coexist with it).
-        if (annotationsHash() !== savedAnnotationsHash || typingFreeText() || (purpose !== "export" && hasEditor())) {
+        if (annotationsHash() !== savedAnnotationsHash || typingFreeText() || (purpose !== "export" && (purpose !== "rotate" || m) && hasEditor())) {
           fail("annotations");
           return;
         }
@@ -1188,6 +1241,14 @@
           }
         } else
           pages = m ?? Array.from({ length: shownPages() }, (_, i) => i + 1);
+        if (purpose === "rotate") {
+          const turned = new Set(rotatePositions);
+          pages = pages.map((p, i) => turned.has(i + 1) ? -p : p);
+          if (!pages.some(p => p < 0)) {
+            fail("noSelection");
+            return;
+          }
+        }
         const buffer = new Uint8Array(pages.length * 4);
         const view = new DataView(buffer.buffer);
         pages.forEach((p, i) => view.setInt32(i * 4, p, true));

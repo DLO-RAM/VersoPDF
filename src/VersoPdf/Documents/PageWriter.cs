@@ -41,6 +41,13 @@ public sealed class PageWriter(QpdfRunner qpdf, string tempRoot)
         return RunAsync(source, null, PageOrder.ExtractArgs(pages), pages.Count, cancellation);
     }
 
+    // turned: positions in pages; quarterTurns: PageOrder.RotateArgs.
+    public Task<PagesResult> Rotate(byte[] source, IReadOnlyList<int> pages, IReadOnlyList<int> turned, int quarterTurns, CancellationToken cancellation = default)
+    {
+        ArgumentNullException.ThrowIfNull(pages);
+        return RunAsync(source, null, PageOrder.RotateArgs(pages, turned, quarterTurns), pages.Count, cancellation);
+    }
+
     // other: refused before --pages when it needs an open password or has markup annotations (F21).
     public Task<PagesResult> Insert(byte[] source, IReadOnlyList<int> pages, byte[] other, int after, CancellationToken cancellation = default)
     {

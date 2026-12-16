@@ -54,6 +54,32 @@ public static class PageOrder
     // The kept pages of the document only, its catalog kept (never --empty: hidden layers would show, F21).
     public static IReadOnlyList<string> ExtractArgs(IReadOnlyList<int> pages) => ReorderArgs(pages);
 
+    // F21, rotation: the order the page sends, where a page to turn is written as its negative number (a page shown twice can then be
+    // turned once). Returns the source pages and the 1-based positions to turn.
+    public static (int[] Pages, int[] Turned) ReadTurned(int[] marked)
+    {
+        ArgumentNullException.ThrowIfNull(marked);
+        var turned = new List<int>();
+        var pages = new int[marked.Length];
+        for (var i = 0; i < marked.Length; i++)
+        {
+            if (marked[i] < 0) turned.Add(i + 1);
+            pages[i] = marked[i] == int.MinValue ? 0 : Math.Abs(marked[i]); // 0: refused by Validate
+        }
+        return (pages, [.. turned]);
+    }
+
+    // Quarter turns clockwise (1 right, 3 left), added to the rotation each page has. qpdf counts the positions after --pages.
+    public static IReadOnlyList<string> RotateArgs(IReadOnlyList<int> pages, IReadOnlyList<int> turned, int quarterTurns)
+    {
+        ArgumentNullException.ThrowIfNull(turned);
+        if (quarterTurns is not (1 or 3)) throw new ArgumentOutOfRangeException(nameof(quarterTurns));
+        if (turned.Count == 0) throw new ArgumentException("no page to turn", nameof(turned));
+        var args = ReorderArgs(pages).ToList();
+        args.Insert(args.Count - 1, $"--rotate=+{(quarterTurns * 90).ToString(CultureInfo.InvariantCulture)}:{Ranges(turned)}");
+        return args;
+    }
+
     // pages[0..after], then every page of otherFile, then pages[after..]; empty segments are left out.
     public static IReadOnlyList<string> InsertArgs(IReadOnlyList<int> pages, int after, string otherFile)
     {

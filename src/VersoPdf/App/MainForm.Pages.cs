@@ -6,7 +6,8 @@ using VersoPdf.Resilience;
 namespace VersoPdf.App;
 
 // F21: the page organiser of pdf.js, written by the host. The page gives the order (source pages); qpdf rewrites the
-// saved version (PageWriter). Saving, exporting the selection, inserting a PDF, undoing page changes, the signature warning.
+// saved version (PageWriter). Saving, exporting the selection, inserting a PDF, turning pages, undoing page changes, the signature
+// warning.
 public sealed partial class MainForm
 {
     PageWriter? _pageWriter;
@@ -20,6 +21,7 @@ public sealed partial class MainForm
         tab.FlattenRequested = () => Ui.Run(() => RunExclusiveAsync(tab, () => FlattenAsync(tab, openCopy: true)));
         tab.PagesGuard += (_, _) => AskSignedPages(tab);
         tab.InsertRequested += (_, after) => BeginInvoke(() => Ui.Run(() => RunExclusiveAsync(tab, () => InsertAsync(tab, after))));
+        tab.RotateRequested += (_, turns) => BeginInvoke(() => Ui.Run(() => RunExclusiveAsync(tab, () => RotateAsync(tab, turns))));
         tab.ExportRequested += (_, _) => BeginInvoke(() => Ui.Run(() => RunExclusiveAsync(tab, () => ExportAsync(tab))));
     }
 
@@ -122,6 +124,8 @@ public sealed partial class MainForm
             FlattenError("Failed", Strings.FlattenFailed);
         else if (purpose == "export")
             _options.Prompt.ShowError(this, Strings.ExportFailed);
+        else if (purpose == "rotate")
+            _options.Prompt.ShowInfo(this, "rotateFailed", Strings.Format(Strings.RotateFailed, tab.Title), failure);
         else
             _options.Prompt.ShowInfo(this, "insertFailed", Strings.Format(Strings.InsertFailed, tab.Title), failure);
     }
@@ -222,6 +226,42 @@ public sealed partial class MainForm
                 _options.Prompt.ShowInfo(this, kind, text, code);
                 break;
         }
+        return false;
+    }
+
+    // "Rotate pages" (rotateRequest): the selected pages are turned by qpdf in the order shown. Like an insertion, the result is a
+    // working copy: nothing is written before a save, and "Undo page changes" gives the saved version back.
+    async Task<bool> RotateAsync(DocumentTab tab, int quarterTurns)
+    {
+        if (tab.Signed && !tab.SignedPagesAcknowledged)
+        {
+            Log.Write("rotate refused: signed document not acknowledged");
+            _options.Prompt.ShowInfo(this, "rotateFailed", Strings.Format(Strings.RotateFailed, DisplayText.Sanitize(tab.Title)), "signed");
+            return false;
+        }
+        var order = await tab.RequestPageOrderAsync("rotate").ConfigureAwait(true);
+        if (!IsOpen(tab)) return false;
+        if (order.Pages is not { } pages || order.Turned.Length == 0)
+        {
+            PageOrderError(tab, order.Failure ?? "noSelection", "rotate");
+            return false;
+        }
+        var result = await Pages.Rotate(tab.Base, pages, order.Turned, quarterTurns).ConfigureAwait(true);
+        if (result.Detail is not null) Log.Write($"rotate: {result.Status} {Log.ForLog(result.Detail)}");
+        if (!IsOpen(tab)) return false;
+        if (result.Status != PagesStatus.Ok || result.Bytes is not { } bytes)
+        {
+            _options.Prompt.ShowInfo(this, "rotateFailed", Strings.Format(Strings.RotateFailed, DisplayText.Sanitize(tab.Title)), result.Status.ToString());
+            return false;
+        }
+        // A change reported after the order was taken would be lost by the reload (F21): asked first.
+        if (tab.ModifiedSinceOrder && !_options.Prompt.ConfirmDiscard(this, tab.Title))
+        {
+            Log.Write("rotate cancelled: changed after the order was taken");
+            return false;
+        }
+        tab.ReloadWith(bytes, order.Turned[0]);
+        if (result.Repaired) tab.ShowRepairedNotice();
         return false;
     }
 

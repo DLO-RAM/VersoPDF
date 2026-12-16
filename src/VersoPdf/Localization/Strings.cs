@@ -176,6 +176,9 @@ public static class Strings
     public static string ExportFailed => Get();
     public static string SignedPages => Get();
     public static string ExportPagesFileName => Get();
+    public static string PagesRotateRight => Get();
+    public static string PagesRotateLeft => Get();
+    public static string RotateFailed => Get();
     public static string PagesRepaired => Get();
     public static string PagesRepairedSameFile => Get();
     public static string PagesSaveDiscard => Get();
