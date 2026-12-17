@@ -127,6 +127,11 @@ public sealed class TestControlServer(string scope, MainForm form, ScriptedPromp
             "previousTab" => form.PreviousTab,
             "activateTab" => () => form.ActivateTab(Int("index")),
             "closeTab" => args.ContainsKey("index") ? () => form.CloseTab(Int("index")) : form.CloseActiveTab,
+            // F2: a shortcut as the WebView2 gives it to the window ("Control, PageDown").
+            "shortcut" => () =>
+            {
+                if (!Enum.TryParse<Keys>(args["keys"]?.GetValue<string>(), out var keys) || !form.PressShortcut(keys)) throw new FormatException("no such shortcut");
+            },
             "minimizeWindow" => () => form.WindowState = FormWindowState.Minimized,
             "save" => () => form.SaveActive(saveAs: false),
             "saveAs" => () => form.SaveActive(saveAs: true),

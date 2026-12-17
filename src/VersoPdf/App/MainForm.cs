@@ -859,8 +859,8 @@ public sealed partial class MainForm : Form
             Keys.Control | Keys.S => () => SaveActive(saveAs: false),
             Keys.Control | Keys.Shift | Keys.S => () => SaveActive(saveAs: true),
             Keys.Control | Keys.W or Keys.Control | Keys.F4 => CloseActiveTab,
-            Keys.Control | Keys.Tab => NextTab,
-            Keys.Control | Keys.Shift | Keys.Tab => PreviousTab,
+            Keys.Control | Keys.Tab or Keys.Control | Keys.PageDown => NextTab,
+            Keys.Control | Keys.Shift | Keys.Tab or Keys.Control | Keys.PageUp => PreviousTab,
             Keys.Alt | Keys.F => ShowFileMenu,
             Keys.Control | Keys.Shift | Keys.T => ReopenClosedTab,
             _ => null,
@@ -869,6 +869,9 @@ public sealed partial class MainForm : Form
         BeginInvoke(command);
         return true;
     }
+
+    // Test mode: a shortcut pressed in a document. False when the window leaves it to the page.
+    public bool PressShortcut(Keys keys) => TryShortcut(keys);
 
     // Keys while a native control has the focus; inside a document they arrive through the WebView2 KeyDown (no double fire).
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData) =>

@@ -755,6 +755,17 @@
       if (docBarRepeat?.id === e.pointerId) stopDocBarRepeat();
     }
 
+    // F3: Ctrl+Home and Ctrl+End, the first and last page shown, whatever the scroll mode and wherever the focus is. Chromium only scrolls the
+    // element that has the focus, and pdf.js has no such shortcut. Left alone in a field, a text being typed and a dialog.
+    window.addEventListener("keydown", e => {
+      if (!e.ctrlKey || e.shiftKey || e.altKey || e.metaKey || e.key !== "Home" && e.key !== "End") return;
+      if (!loaded || !(e.target instanceof Element) || e.target.isContentEditable || e.target.closest("input:not([type=checkbox]), textarea, select, dialog")) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      goTo(e.key === "Home" ? 1 : shownPages());
+      app.pdfViewer.focus();
+    }, true);
+
     // ---- F21 guards (internals 19 and 21): window capture listeners, before pdf.js's own ----
     const stop = e => {
       e.preventDefault();
