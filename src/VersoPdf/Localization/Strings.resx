@@ -139,6 +139,12 @@
   <data name="ConfirmClose" xml:space="preserve">
     <value>Save the changes to &quot;{0}&quot;?</value>
   </data>
+  <data name="ReloadDiscards" xml:space="preserve">
+    <value>"{0}" was changed by another program. Read it again and lose your unsaved changes?</value>
+  </data>
+  <data name="ReloadIncomplete" xml:space="preserve">
+    <value>"{0}" is not complete: another program may still be writing it. Press F5 again in a moment.</value>
+  </data>
   <data name="ExternalChange" xml:space="preserve">
     <value>&quot;{0}&quot; was changed by another program since it was opened. Overwrite it with your version?</value>
   </data>

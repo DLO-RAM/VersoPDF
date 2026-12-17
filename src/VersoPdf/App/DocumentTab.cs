@@ -640,6 +640,16 @@ public sealed class DocumentTab : IDisposable
         ReloadWith(null, goToPage);
     }
 
+    // F30: the file as another program left it becomes the reference, as a written one does; the page shows it.
+    public void ReloadFromDisk(DocumentSnapshot read, int goToPage)
+    {
+        ArgumentNullException.ThrowIfNull(read);
+        Document = read with { DocId = Document.DocId };
+        Server.SetDocument(Document);
+        Signed = DocumentCleaner.IsSigned(Document.Bytes);
+        ReloadWith(null, goToPage);
+    }
+
     // pagesPolicy {locked, workingCopy} (F21): a signed document holds page gestures back until the user accepts; an
     // insertion not saved makes annotation tools unavailable in the page, like any page change.
     void PostPagesPolicy() => Post(new

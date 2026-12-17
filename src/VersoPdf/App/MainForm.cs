@@ -863,6 +863,7 @@ public sealed partial class MainForm : Form
             Keys.Control | Keys.Shift | Keys.Tab => PreviousTab,
             Keys.Alt | Keys.F => ShowFileMenu,
             Keys.Control | Keys.Shift | Keys.T => ReopenClosedTab,
+            Keys.F5 => ReloadActive, // F30: the file read again when it changed, never a reload of the page (S4)
             _ => null,
         };
         if (command is null) return false;

@@ -78,6 +78,8 @@ public static class Strings
     public static string ButtonOpen => Get();
     public static string ConfirmClose => Get();
     public static string ExternalChange => Get();
+    public static string ReloadDiscards => Get();
+    public static string ReloadIncomplete => Get();
     public static string ConfirmOpenLink => Get();
     public static string SaveErrorReadOnly => Get();
     public static string SaveErrorLocked => Get();

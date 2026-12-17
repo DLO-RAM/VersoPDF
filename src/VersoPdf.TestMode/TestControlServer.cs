@@ -129,6 +129,7 @@ public sealed class TestControlServer(string scope, MainForm form, ScriptedPromp
             "closeTab" => args.ContainsKey("index") ? () => form.CloseTab(Int("index")) : form.CloseActiveTab,
             "minimizeWindow" => () => form.WindowState = FormWindowState.Minimized,
             "save" => () => form.SaveActive(saveAs: false),
+            "reload" => form.ReloadActive, // F30: the F5 key
             "saveAs" => () => form.SaveActive(saveAs: true),
             "flatten" => form.FlattenActive,
             "addSignature" => form.AddSignature,
