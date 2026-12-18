@@ -137,6 +137,30 @@ public class ReloadTests
     }
 
     [Trait("Req", "F30")]
+    [Fact(Timeout = 240_000)] // E-F30-09: a signed file read again asks again before its signature is invalidated (F21): the consent was for the file read before
+    public async Task E_F30_09_a_signed_file_read_again_asks_again()
+    {
+        static void Signed(string doc, string pages)
+        {
+            var signed = Paths.Fixture("signed-fake.pdf");
+            PagesEnv.MakeVariant(signed, "--pages", signed, Paths.Fixture("three-pages.pdf"), pages, "--", doc + ".signed");
+            File.Move(doc + ".signed", doc, overwrite: true);
+        }
+        await using var env = await PagesEnv.OpenAsync("three-pages.pdf", transformDoc: doc => Signed(doc, "1-2"));
+        await S9.WaitToolsAsync(env.App, "full", "none");
+        await env.App.AnswerNextPromptAsync("Yes");    // the question of the page gesture: invalidate the signature
+        await env.App.AnswerNextPromptAsync("Cancel"); // then no file to insert
+        await env.Page.Locator("#viewsManagerAddFileButton").ClickAsync(new() { Force = true });
+        await env.App.WaitForStateAsync(x => S9.Tab(x).GetProperty("signedPagesAcknowledged").GetBoolean(), "consent given");
+
+        Signed(env.DocPath, "1-3");
+        File.SetLastWriteTimeUtc(env.DocPath, DateTime.UtcNow.AddSeconds(5));
+        await env.App.CommandAsync("reload");
+        var s = await env.App.WaitForStateAsync(x => S9.NumPages(x) == 4 && S9.TabState(x) == "Ready", "read again");
+        Assert.False(S9.Tab(s).GetProperty("signedPagesAcknowledged").GetBoolean());
+    }
+
+    [Trait("Req", "F30")]
     [Fact(Timeout = 120_000, DisableParallelization = true)] // E-F30-05: the real F5 key, the focus in the page: needs the foreground, so only with VERSOPDF_E2E_VISIBLE=1
     public async Task E_F30_05_the_real_f5_key_reads_a_changed_file_again()
     {

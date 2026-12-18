@@ -24,7 +24,7 @@ public sealed partial class MainForm
         DocumentSnapshot read;
         try
         {
-            read = await _registry.OpenAsync(tab.Path).ConfigureAwait(true);
+            read = await Task.Run(() => _registry.OpenAsync(tab.Path)).ConfigureAwait(true); // off the UI thread: a share may not answer
         }
         catch (DocumentOpenException ex)
         {

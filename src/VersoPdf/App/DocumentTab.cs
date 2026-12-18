@@ -647,6 +647,7 @@ public sealed class DocumentTab : IDisposable
         Document = read with { DocId = Document.DocId };
         Server.SetDocument(Document);
         Signed = DocumentCleaner.IsSigned(Document.Bytes);
+        SignedPagesAcknowledged = false; // F21: the consent was for the file read before
         ReloadWith(null, goToPage);
     }
 
