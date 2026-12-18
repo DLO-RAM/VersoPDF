@@ -137,6 +137,23 @@ public class ReloadTests
     }
 
     [Trait("Req", "F30")]
+    [Fact(Timeout = 180_000)] // E-F30-10: a change the page has not reported yet (it reports after 250 ms) is asked about too, as at a close (F5)
+    public async Task E_F30_10_a_change_not_reported_yet_is_asked_about()
+    {
+        using var files = new TempFiles();
+        var path = files.Pdf("a.pdf", "simple-text.pdf");
+        var (app, page) = await OpenAsync(path);
+        await using var _a = app;
+        Overwrite(path, "pages-plain.pdf");
+        await app.AnswerNextPromptAsync("No");
+        await Edit.FreeTextAsync(page, "just typed");
+        await app.CommandAsync("reload");
+        var s = await app.WaitForStateAsync(x => S9.Prompts(x, "reloadDiscards") == 1, "asked");
+        s = await app.WaitForStateAsync(x => S9.Tab(x).GetProperty("dirty").GetBoolean(), "the change kept");
+        Assert.Equal(0, S9.Tab(s).GetProperty("reloads").GetInt32());
+    }
+
+    [Trait("Req", "F30")]
     [Fact(Timeout = 240_000)] // E-F30-09: a signed file read again asks again before its signature is invalidated (F21): the consent was for the file read before
     public async Task E_F30_09_a_signed_file_read_again_asks_again()
     {
