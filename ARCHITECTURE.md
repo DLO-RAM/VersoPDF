@@ -173,6 +173,7 @@ Measured behaviours that justify choices in the code: the fact, then the consequ
 - The pages panel's "+" replaces the document in the page, and "Export selected…" downloads the extract under the document's name. → Both are intercepted and done by the host; a download named like the document is cancelled.
 - Undoing the only deletion leaves an identity page mapping, and `pagesCount` stays the original count after a paste. → An identity mapping counts as unchanged; the count comes from `pagesMapper.pagesNumber`.
 - With no page checked, Delete in the thumbnails deletes the annotation selected on the document. → `bridge.js` stops Delete and Backspace inside the pages panel.
+- After a change of pages, pdf.js shows a page of its own choice in a timer, and it records the place a resize zooms back to only after a scroll, a frame late. → Ctrl+Home and Ctrl+End jump in a timer of their own, after pdf.js's, and record the new place at once with `update()` (F3).
 - View events fire while a document applies its own `/PageMode` and `/PageLayout`. → View changes become preferences only after `documentinit` and shortly after a user action (F11).
 - pdf.js keeps its own last-page memory per origin, and tab origins are never reused. → `viewOnLoad = 1`; the host stores the last page per document fingerprint.
 - `viewerCssTheme = 2` gives only Firefox's dark palette; pdf.js has no colour options. → A host-generated sheet redefines pdf.js CSS variables, inside `@media (forced-colors: none)` so that an adopted sheet never overrides pdf.js's high-contrast rules (F18).

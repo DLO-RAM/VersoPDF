@@ -40,6 +40,7 @@
 //                                                                      F11_document_reopens_at_the_last_page_read...
 // 15. PDFViewerApplication.pdfViewer: scrollMode, isInPresentationMode, isChangingPresentationMode, container, nextPage(),
 //     previousPage(): F17, the wheel turns the page in "page" scroll mode (no option does)  E-PJ-08, E-F17-01
+//     focus(), update(): F3, Ctrl+Home and Ctrl+End (update() records the place a resize zooms back to)  E-F3-01, E-F3-06
 // 16. F18 Graphite: the host's sheet (config.themeCss, ThemeCss.cs) redefines pdf.js CSS variables on :root, #viewsManager and
 //     the .editToolbar of annotation editors, plus accent-color on .editorParamsSlider and an outline on
 //     .toolbarButton:focus-visible; menus: #secondaryToolbar (::before/::after, .menuContainer, .toolbarButton.labeled,
@@ -757,12 +758,18 @@
 
     // F3: Ctrl+Home and Ctrl+End, the first and last page shown, whatever the scroll mode and wherever the focus is. Chromium only scrolls the
     // element that has the focus, and pdf.js has no such shortcut. Left alone in a field, a text being typed and a dialog.
+    // The jump runs in a timer, after the one in which pdf.js shows a page of its own choice once pages changed, and update() records the
+    // new place at once: pdf.js records it a frame late, and a resize before then zooms back to the old one (internal 15).
     window.addEventListener("keydown", e => {
       if (!e.ctrlKey || e.shiftKey || e.altKey || e.metaKey || e.key !== "Home" && e.key !== "End") return;
       if (!loaded || !(e.target instanceof Element) || e.target.isContentEditable || e.target.closest("input:not([type=checkbox]), textarea, select, dialog")) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      goTo(e.key === "Home" ? 1 : shownPages());
+      const first = e.key === "Home";
+      setTimeout(() => {
+        goTo(first ? 1 : shownPages());
+        app.pdfViewer.update();
+      });
       app.pdfViewer.focus();
     }, true);
 

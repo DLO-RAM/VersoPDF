@@ -92,4 +92,50 @@ public class KeyboardNavigationTests
         Assert.Equal(6, await field.EvaluateAsync<int>("e => e.selectionStart"));
         Assert.Equal(3, await PageAsync(env));
     }
+
+    // Ctrl+End given to the view by script, so that the next step runs at a chosen moment (a key sent through CDP arrives in a task of its own).
+    const string CtrlEnd = "document.getElementById('viewerContainer').dispatchEvent(new KeyboardEvent('keydown', { key: 'End', ctrlKey: true, bubbles: true, cancelable: true }))";
+
+    // The page once the timers already set and two frames have run, so that a page change pdf.js undoes shows. At most 3 s without a frame.
+    static Task<int> SettledPageAsync(PagesEnv env) => env.Page.EvaluateAsync<int>("""
+        () => new Promise(resolve => {
+          const page = () => resolve(PDFViewerApplication.page);
+          setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(page)));
+          setTimeout(page, 3000);
+        })
+        """);
+
+    [Trait("Req", "F3")]
+    [Fact(Timeout = 180_000)] // E-F3-05: pressed just after a change of pages, before pdf.js shows a page of its own choice (a timer): that move does not undo it
+    public async Task E_F3_05_ctrl_end_just_after_a_deletion_stays_on_the_last_page()
+    {
+        await using var env = await PagesEnv.OpenAsync();
+        await S9.WaitToolsAsync(env.App, "full", "none");
+        await env.Page.EvaluateAsync("() => document.querySelector('#thumbnailsView .thumbnail[page-number=\"2\"] > input').click()");
+        await env.Page.EvaluateAsync($$"""
+            () => {
+              document.getElementById('viewsManagerStatusActionDelete').click();
+              {{CtrlEnd}};
+            }
+            """);
+        await env.Panel.WaitMappingAsync([1, 3, 4, 5]);
+        Assert.Equal(4, await SettledPageAsync(env));
+    }
+
+    [Trait("Req", "F3")]
+    [Fact(Timeout = 180_000)] // E-F3-06: a resize just after the jump, before the next frame, keeps the page (pdf.js zooms back to the place it last saw)
+    public async Task E_F3_06_a_resize_just_after_ctrl_end_keeps_the_last_page()
+    {
+        await using var env = await PagesEnv.OpenAsync();
+        await env.Page.EvaluateAsync($$"""
+            () => {
+              {{CtrlEnd}};
+              setTimeout(() => {
+                document.getElementById('viewerContainer').style.right = '50%';
+                window.dispatchEvent(new Event('resize'));
+              });
+            }
+            """);
+        Assert.Equal(5, await SettledPageAsync(env));
+    }
 }
