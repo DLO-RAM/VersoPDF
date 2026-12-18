@@ -15,6 +15,7 @@ A personal project, shared as is: English interface, no installer, unsigned exec
 - Safe saving: a write never damages the original, and the app asks before closing a tab with unsaved changes. Deleted annotations leave no trace in the saved file (except in digitally signed or encrypted PDFs, which are saved incrementally to keep their signatures).
 - Session restore, recent files, Ctrl+Shift+T to reopen a closed tab. Window position and preferences are kept per PC, and the window always comes back on a visible screen.
 - Dark "Graphite" theme for the whole interface. Pages stay white.
+- F5 reads the file again when another program changed it; unsaved changes are asked about first.
 
 ## Security design
 
