@@ -7,12 +7,14 @@ namespace VersoPdf.Flatten;
 
 // qpdf created by CreateProcessW inside its Job Object (S5): PROC_THREAD_ATTRIBUTE_JOB_LIST puts it in the job before its first
 // instruction, PROC_THREAD_ATTRIBUTE_HANDLE_LIST limits what it inherits to its three standard handles. No shell, no console window,
-// the environment of this process; stdin is an empty pipe, stdout and stderr are pipes read by the runner.
+// the environment of this process; stdin is a pipe that holds the given input (none by default), stdout and stderr are pipes read by
+// the runner.
 internal sealed partial class QpdfProcess : IDisposable
 {
     const uint ExtendedStartupInfoPresent = 0x00080000;
     const uint CreateNoWindow = 0x08000000;
     const int UseStdHandles = 0x00000100;
+    public const int MaxInputBytes = 4096; // what the pipe holds: written at once, whatever the child does
     const uint HandleFlagInherit = 0x1;
     const int ErrorInsufficientBuffer = 122;
     static readonly IntPtr HandleListAttribute = 0x20002; // PROC_THREAD_ATTRIBUTE_HANDLE_LIST
@@ -44,8 +46,10 @@ internal sealed partial class QpdfProcess : IDisposable
     }
 
     // Throws Win32Exception if qpdf could not be created in the job: then it never ran.
-    public static QpdfProcess Start(string exe, IReadOnlyList<string> args, string workingDirectory, SafeHandle job)
+    // input: written before this returns.
+    public static QpdfProcess Start(string exe, IReadOnlyList<string> args, string workingDirectory, SafeHandle job, byte[]? input = null)
     {
+        if (input?.Length > MaxInputBytes) throw new ArgumentException("input too long", nameof(input));
         var commandLine = (CommandLine(exe, args) + "\0").ToCharArray();
         SafeFileHandle? inputRead = null, inputWrite = null, outputRead = null, outputWrite = null, errorRead = null, errorWrite = null;
         IntPtr attributes = IntPtr.Zero, handleList = IntPtr.Zero, jobList = IntPtr.Zero;
@@ -55,6 +59,7 @@ internal sealed partial class QpdfProcess : IDisposable
         try
         {
             (inputRead, inputWrite) = Pipe(inheritRead: true);
+            if (input is { Length: > 0 }) RandomAccess.Write(inputWrite, input, 0);
             (outputRead, outputWrite) = Pipe(inheritRead: false);
             (errorRead, errorWrite) = Pipe(inheritRead: false);
             SafeHandle[] inherited = [inputRead, outputWrite, errorWrite];
@@ -110,7 +115,7 @@ internal sealed partial class QpdfProcess : IDisposable
             if (handleList != IntPtr.Zero) Marshal.FreeHGlobal(handleList);
             if (jobList != IntPtr.Zero) Marshal.FreeHGlobal(jobList);
             foreach (var h in referenced) h.DangerousRelease();
-            // The child holds its own copies; closing the write end of stdin gives it an empty input.
+            // The child holds its own copies; closing the write end of stdin ends its input.
             inputRead?.Dispose();
             inputWrite?.Dispose();
             outputWrite?.Dispose();
@@ -186,7 +191,7 @@ internal sealed partial class QpdfProcess : IDisposable
     // Both ends are created non-inheritable; only the child's end is made inheritable, and only the handle list passes it on.
     static (SafeFileHandle Read, SafeFileHandle Write) Pipe(bool inheritRead)
     {
-        if (!CreatePipe(out var read, out var write, IntPtr.Zero, 0))
+        if (!CreatePipe(out var read, out var write, IntPtr.Zero, MaxInputBytes))
         {
             var error = Marshal.GetLastPInvokeError();
             read.Dispose();

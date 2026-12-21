@@ -4,29 +4,22 @@ using VersoPdf.Windowing;
 
 namespace VersoPdf.Theme;
 
-// F18: toolbar, drop-down menus and context menus in Graphite. Toolbar: hover, pressed and open items get a
-// rounded Hover background; the Sign button (item named "sign") is the accent "primary" button. Drop-downs "Windows 11 without
-// icons": MenuSurface, 1 px MenuBorder, 8 px corners and shadow (DWM), 4 px padding, items 30 px high, rounded hover inset, labels
-// left-aligned, shortcuts right-aligned in Muted, thin chevrons, an amber check column only in menus with a checked item.
-// The menus are measured and laid out by StyleDropDown and drawn here at the same positions.
-// Set for every strip by ToolStripManager.Renderer.
+// F18: drop-down menus and context menus in Graphite, "Windows 11 without icons": MenuSurface, 1 px MenuBorder, 8 px corners and
+// shadow (DWM), 4 px padding, items 30 px high, rounded hover inset, labels left-aligned, shortcuts right-aligned in Muted, an
+// amber check column only in menus with a checked item. The menus are measured and laid out by StyleDropDown and drawn here at the
+// same positions. Set for every strip by ToolStripManager.Renderer; the ribbon's strips have their own (F29).
 public sealed class GraphiteRenderer : ToolStripProfessionalRenderer
 {
-    public const string PrimaryItemName = "sign";
-
     // Logical pixels (96 DPI), scaled to the strip's DPI.
     const int MenuPadding = 4;
     const int MenuItemHeight = 30;
     const int MenuSeparatorHeight = 9;
     const int SeparatorInset = 8;
-    const int ChevronSize = 3;
-    // Inside the hover rectangle: text from its left edge, shortcuts and chevrons from its right edge.
+    // Inside the hover rectangle: text from its left edge, shortcuts from its right edge.
     const int TextInset = 12;
     const int CheckColumn = 16;
     const int CheckGap = 8;
     const int ShortcutGap = 24;
-    const int ChevronColumn = 12;
-    const int ChevronGap = 8;
     const int MenuMinWidth = 200;
     const int MenuMaxWidth = 640;
     const float MenuFontPixels = 12f; // 9 pt at 96 DPI
@@ -38,18 +31,13 @@ public sealed class GraphiteRenderer : ToolStripProfessionalRenderer
         RoundedEdges = false;
     }
 
-    // A disabled Sign is drawn like any disabled item, not as the amber primary button.
-    static bool IsPrimary(ToolStripItem item) => item.Name == PrimaryItemName && item.Enabled;
-
     // Pressed covers an open drop-down (ToolStripDropDownItem.Pressed); DropDown itself is not read: it would be created.
     static bool IsHot(ToolStripItem item) => item.Enabled && (item.Selected || item.Pressed);
 
-    static bool IsMenuItem(ToolStripItem item) => item.Owner is ToolStripDropDownMenu;
-
     // ---- Drop-down menus: layout (padding, item height, columns) and the rounded corners of their window ----
 
-    // The Windows 11 look that drawing alone cannot give; called by the application on every drop-down menu (File, recent files,
-    // Sign, Tools, the tab list). Idempotent; follows items added later (menus rebuilt when they open).
+    // The Windows 11 look that drawing alone cannot give; called by the application on every drop-down menu (Sign, the tab list,
+    // the ribbon's size and "more" menus, the tool search). Idempotent; follows items added later (menus rebuilt when they open).
     public static void StyleDropDown(ToolStripDropDownMenu menu)
     {
         ArgumentNullException.ThrowIfNull(menu);
@@ -70,22 +58,16 @@ public sealed class GraphiteRenderer : ToolStripProfessionalRenderer
     static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ToolStripDropDownMenu, object> s_styled = [];
 
     // The optional columns of a menu; the sizing and the drawing share them.
-    readonly record struct MenuColumns(bool Check, bool Submenu);
+    readonly record struct MenuColumns(bool Check);
 
-    static MenuColumns ColumnsOf(ToolStrip menu)
-    {
-        var items = menu.Items.OfType<ToolStripMenuItem>().ToList();
-        return new MenuColumns(items.Exists(i => i.Checked || i.CheckOnClick), items.Exists(i => i.HasDropDownItems));
-    }
+    static MenuColumns ColumnsOf(ToolStrip menu) =>
+        new(menu.Items.OfType<ToolStripMenuItem>().Any(i => i.Checked || i.CheckOnClick));
 
-    // Menu coordinates, device pixels: where labels start, where labels and chevrons end, where shortcuts end.
+    // Menu coordinates, device pixels: where labels start, where labels and shortcuts end.
     static int LabelLeft(ToolStrip menu, MenuColumns columns) =>
         Scale(menu, MenuPadding + TextInset + (columns.Check ? CheckColumn + CheckGap : 0));
 
     static int ContentRight(ToolStrip menu) => menu.Width - Scale(menu, MenuPadding + TextInset);
-
-    static int ShortcutRight(ToolStrip menu, MenuColumns columns) =>
-        ContentRight(menu) - (columns.Submenu ? Scale(menu, ChevronColumn + ChevronGap) : 0);
 
     // The menu font: Segoe UI Variable Text (Windows 11) or Segoe UI, 9 pt, in device pixels for the menu's DPI.
     static readonly Dictionary<int, Font> s_menuFonts = [];
@@ -94,6 +76,8 @@ public sealed class GraphiteRenderer : ToolStripProfessionalRenderer
         using var installed = new System.Drawing.Text.InstalledFontCollection();
         return installed.Families.Any(f => f.Name == "Segoe UI Variable Text") ? "Segoe UI Variable Text" : "Segoe UI";
     });
+
+    internal static string MenuFamily => s_menuFamily.Value;
 
     static Font MenuFont(int dpi)
     {
@@ -127,7 +111,6 @@ public sealed class GraphiteRenderer : ToolStripProfessionalRenderer
         }
         var width = LabelLeft(menu, columns) + labels + Scale(menu, MenuPadding + TextInset);
         if (shortcuts > 0) width += Scale(menu, ShortcutGap) + shortcuts;
-        if (columns.Submenu) width += Scale(menu, ChevronGap + ChevronColumn);
         width = Math.Clamp(width, Scale(menu, MenuMinWidth), Scale(menu, MenuMaxWidth));
         menu.MinimumSize = new Size(width, 0);
         menu.MaximumSize = new Size(width, 0);
@@ -170,14 +153,15 @@ public sealed class GraphiteRenderer : ToolStripProfessionalRenderer
 
     // ---- Backgrounds ----
 
+    // Only menus are drawn here (F29).
     protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e)
     {
         ArgumentNullException.ThrowIfNull(e);
-        using var brush = new SolidBrush(e.ToolStrip is ToolStripDropDown ? Graphite.MenuSurface : Graphite.Bar);
+        using var brush = new SolidBrush(Graphite.MenuSurface);
         e.Graphics.FillRectangle(brush, e.AffectedBounds);
     }
 
-    // No line under the toolbar; drop-downs get a 1 px MenuBorder (the colour DWM draws on Windows 11).
+    // Drop-downs get a 1 px MenuBorder (the colour DWM draws on Windows 11).
     protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e)
     {
         ArgumentNullException.ThrowIfNull(e);
@@ -193,27 +177,6 @@ public sealed class GraphiteRenderer : ToolStripProfessionalRenderer
         ArgumentNullException.ThrowIfNull(e);
         using var brush = new SolidBrush(Graphite.MenuSurface);
         e.Graphics.FillRectangle(brush, e.AffectedBounds);
-    }
-
-    protected override void OnRenderButtonBackground(ToolStripItemRenderEventArgs e)
-    {
-        ArgumentNullException.ThrowIfNull(e);
-        FillItem(e.Graphics, e.Item, new Rectangle(Point.Empty, e.Item.Size));
-    }
-
-    protected override void OnRenderDropDownButtonBackground(ToolStripItemRenderEventArgs e)
-    {
-        ArgumentNullException.ThrowIfNull(e);
-        FillItem(e.Graphics, e.Item, new Rectangle(Point.Empty, e.Item.Size));
-    }
-
-    // The whole split button is one shape (text part and arrow part), with its arrow drawn here.
-    protected override void OnRenderSplitButtonBackground(ToolStripItemRenderEventArgs e)
-    {
-        ArgumentNullException.ThrowIfNull(e);
-        if (e.Item is not ToolStripSplitButton split) return;
-        FillItem(e.Graphics, split, new Rectangle(Point.Empty, split.Size));
-        DrawArrow(new ToolStripArrowRenderEventArgs(e.Graphics, split, split.DropDownButtonBounds, TextColor(split), ArrowDirection.Down));
     }
 
     // Menu entries: a rounded Hover rectangle 4 px from the menu's left and right edges, then the check mark of a checked entry.
@@ -245,7 +208,7 @@ public sealed class GraphiteRenderer : ToolStripProfessionalRenderer
         return (inset - item.Bounds.X, width - inset - item.Bounds.X);
     }
 
-    // ---- Text, arrows, separators, checks ----
+    // ---- Text, separators, checks ----
 
     // Menu entries: the label in its column, the shortcut (second text of the item) right-aligned in Muted, both where
     // StyleDropDown sized the menu for them (not where the base layout puts them). Disabled text in Muted: the base class
@@ -255,7 +218,7 @@ public sealed class GraphiteRenderer : ToolStripProfessionalRenderer
         ArgumentNullException.ThrowIfNull(e);
         var item = e.Item;
         var shortcut = item is ToolStripMenuItem menuItem && !string.IsNullOrEmpty(menuItem.ShortcutKeyDisplayString) && e.Text == menuItem.ShortcutKeyDisplayString;
-        var color = shortcut || !item.Enabled ? Graphite.Muted : TextColor(item);
+        var color = shortcut || !item.Enabled ? Graphite.Muted : Graphite.BarText;
         if (!IsStyledMenu(item.Owner))
         {
             var plain = e.TextFormat;
@@ -269,64 +232,27 @@ public sealed class GraphiteRenderer : ToolStripProfessionalRenderer
         Rectangle area;
         if (shortcut)
         {
-            area = new Rectangle(0, 0, ShortcutRight(menu, columns) - item.Bounds.X, item.Height);
+            area = new Rectangle(0, 0, ContentRight(menu) - item.Bounds.X, item.Height);
             format |= TextFormatFlags.Right;
         }
         else
         {
             var left = LabelLeft(menu, columns) - item.Bounds.X;
-            var right = (columns.Submenu ? ShortcutRight(menu, columns) : ContentRight(menu)) - item.Bounds.X;
+            var right = ContentRight(menu) - item.Bounds.X;
             area = new Rectangle(left, 0, Math.Max(0, right - left), item.Height);
             format |= TextFormatFlags.Left | TextFormatFlags.EndEllipsis;
         }
         TextRenderer.DrawText(e.Graphics, e.Text, e.TextFont, area, color, format);
     }
 
-    // Thin chevrons: down on the toolbar (text colour), right for a submenu (Muted).
-    protected override void OnRenderArrow(ToolStripArrowRenderEventArgs e)
-    {
-        ArgumentNullException.ThrowIfNull(e);
-        var item = e.Item;
-        var color = item is null ? Graphite.Muted : IsMenuItem(item) ? Graphite.Muted : TextColor(item);
-        var r = e.ArrowRectangle;
-        if (item is not null && IsStyledMenu(item.Owner))
-        {
-            var column = Scale(item, ChevronColumn);
-            r = new Rectangle(ContentRight(item.Owner!) - column - item.Bounds.X, 0, column, item.Height);
-        }
-        var size = item is null ? ChevronSize : Scale(item, ChevronSize);
-        var cx = r.X + r.Width / 2f;
-        var cy = r.Y + r.Height / 2f;
-        PointF[] points = e.Direction switch
-        {
-            ArrowDirection.Right => [new(cx - size / 2f, cy - size), new(cx + size / 2f, cy), new(cx - size / 2f, cy + size)],
-            ArrowDirection.Left => [new(cx + size / 2f, cy - size), new(cx - size / 2f, cy), new(cx + size / 2f, cy + size)],
-            ArrowDirection.Up => [new(cx - size, cy + size / 2f), new(cx, cy - size / 2f), new(cx + size, cy + size / 2f)],
-            _ => [new(cx - size, cy - size / 2f), new(cx, cy + size / 2f), new(cx + size, cy - size / 2f)],
-        };
-        var smoothing = e.Graphics.SmoothingMode;
-        e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-        using var pen = new Pen(color, Math.Max(1f, size / 3f)) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
-        e.Graphics.DrawLines(pen, points);
-        e.Graphics.SmoothingMode = smoothing;
-    }
-
-    // Toolbar: Separator colour; menus: Hover colour, 8 px from the menu edges.
+    // Hover colour, 8 px from the menu edges.
     protected override void OnRenderSeparator(ToolStripSeparatorRenderEventArgs e)
     {
         ArgumentNullException.ThrowIfNull(e);
-        var menu = IsMenuItem(e.Item);
-        using var pen = new Pen(menu ? Graphite.Hover : Graphite.Separator);
-        var size = e.Item.Size;
-        if (e.Vertical)
-            e.Graphics.DrawLine(pen, size.Width / 2, Scale(e.Item, 4), size.Width / 2, size.Height - Scale(e.Item, 4));
-        else if (menu)
-        {
-            var (left, right) = InsideMenu(e.Item, SeparatorInset);
-            e.Graphics.DrawLine(pen, left, size.Height / 2, right - 1, size.Height / 2);
-        }
-        else
-            e.Graphics.DrawLine(pen, Scale(e.Item, 4), size.Height / 2, size.Width - Scale(e.Item, 4) - 1, size.Height / 2);
+        using var pen = new Pen(Graphite.Hover);
+        var (left, right) = InsideMenu(e.Item, SeparatorInset);
+        var y = e.Item.Height / 2;
+        e.Graphics.DrawLine(pen, left, y, right - 1, y);
     }
 
     // A ticked entry (the tab list): an accent check mark, no box. In styled menus it is drawn with the item background, in the
@@ -348,23 +274,6 @@ public sealed class GraphiteRenderer : ToolStripProfessionalRenderer
         using var pen = new Pen(Graphite.Accent, Math.Max(1.5f, s / 4f)) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
         g.DrawLines(pen, [new PointF(cx - s * 0.7f, cy), new PointF(cx - s * 0.2f, cy + s * 0.5f), new PointF(cx + s * 0.7f, cy - s * 0.5f)]);
         g.SmoothingMode = smoothing;
-    }
-
-    static Color TextColor(ToolStripItem item)
-    {
-        if (IsPrimary(item)) return Graphite.AccentText;
-        return item.Enabled ? Graphite.BarText : Graphite.Muted;
-    }
-
-    static void FillItem(Graphics g, ToolStripItem item, Rectangle bounds)
-    {
-        var hot = IsHot(item);
-        Color? fill = null;
-        if (IsPrimary(item))
-            fill = hot ? Graphite.AccentHover : Graphite.Accent;
-        else if (hot)
-            fill = Graphite.Hover;
-        if (fill is { } color) FillRounded(g, bounds, color, Scale(item, Graphite.Radius));
     }
 
     static int Scale(ToolStripItem item, int logical) => (int)Math.Round(logical * (item.Owner?.DeviceDpi ?? 96) / 96.0);
@@ -446,7 +355,4 @@ sealed class GraphiteColorTable : ProfessionalColorTable
     public override Color ButtonSelectedBorder => Graphite.Hover;
     public override Color ButtonPressedBorder => Graphite.Hover;
     public override Color ButtonCheckedHighlight => Graphite.Hover;
-    public override Color OverflowButtonGradientBegin => Graphite.Bar;
-    public override Color OverflowButtonGradientMiddle => Graphite.Bar;
-    public override Color OverflowButtonGradientEnd => Graphite.Bar;
 }

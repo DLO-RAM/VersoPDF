@@ -101,6 +101,12 @@ public sealed class TestControlServer(string scope, MainForm form, ScriptedPromp
                         var menu = form.Invoke(() => MenuInspector.Inspect(form, id, path));
                         return new JsonObject { ["ok"] = true, ["menu"] = menu };
                     }
+                case "inspectRibbonMenu":
+                    {
+                        var id = request["id"]?.GetValue<string>() ?? throw new FormatException("missing id");
+                        var path = request["path"]?.GetValue<string>();
+                        return new JsonObject { ["ok"] = true, ["menu"] = form.Invoke(() => MenuInspector.InspectRibbon(form, id, path)) };
+                    }
                 case "answerNextPrompt":
                     prompt.Enqueue(request["answer"]?.GetValue<string>() ?? ScriptedPrompt.Cancel);
                     return Ok();
@@ -127,10 +133,26 @@ public sealed class TestControlServer(string scope, MainForm form, ScriptedPromp
             "previousTab" => form.PreviousTab,
             "activateTab" => () => form.ActivateTab(Int("index")),
             "closeTab" => args.ContainsKey("index") ? () => form.CloseTab(Int("index")) : form.CloseActiveTab,
+            // F2: a shortcut as the WebView2 gives it to the window ("Control, PageDown").
+            "shortcut" => () =>
+            {
+                if (!Enum.TryParse<Keys>(args["keys"]?.GetValue<string>(), out var keys) || !form.PressShortcut(keys)) throw new FormatException("no such shortcut");
+            },
+            // F29: a command of the ribbon by id, or "tab:<id>"; an option of the tool in use (color, or the id of a slider); the size (Auto, Full, Line, Tabs).
+            "ribbon" => () =>
+            {
+                if (!form.ClickRibbon(args["id"]?.GetValue<string>() ?? "")) throw new FormatException("no such enabled ribbon command");
+            },
+            "ribbonOption" => () => form.SetRibbonOption(args["id"]?.GetValue<string>() ?? "", args["value"]?.GetValue<string>() ?? ""),
+            // The bars of a presentation: WebView2 grants full screen to the page of a window on a screen only, never in the hidden test window.
+            "fullScreen" => () => form.SetFullScreen(args["on"]?.GetValue<bool>() ?? false),
+            "ribbonSize" => () => form.SetRibbonSize(args["size"]?.GetValue<string>() ?? ""),
             "minimizeWindow" => () => form.WindowState = FormWindowState.Minimized,
             "save" => () => form.SaveActive(saveAs: false),
+            "reload" => form.ReloadActive, // F30: the F5 key
             "saveAs" => () => form.SaveActive(saveAs: true),
             "flatten" => form.FlattenActive,
+            "editText" => form.ToggleTextEdit, // F24
             "addSignature" => form.AddSignature,
             "insertSignature" => () => form.InsertSignature(Int("index")),
             "registerAssociations" => () => form.RegisterAssociations(),
@@ -198,13 +220,17 @@ public sealed class TestControlServer(string scope, MainForm form, ScriptedPromp
             {
                 ["path"] = t.Path, ["origin"] = t.Origin, ["state"] = t.State.ToString(), ["numPages"] = t.NumPages,
                 ["fingerprint"] = t.Fingerprint, ["failureReason"] = t.FailureReason, ["rejectedMessages"] = t.RejectedMessages,
-                ["reloads"] = t.Reloads, ["dirty"] = t.Dirty, ["referenceSha256"] = t.Document.Sha256,
+                ["reloads"] = t.Reloads, ["dirty"] = t.Dirty, ["previewOf"] = t.PreviewOf, ["referenceSha256"] = t.Document.Sha256,
                 ["banner"] = t.Banner, ["bannerText"] = t.BannerText, ["changesLost"] = t.ChangesLost,
                 ["webViewBackground"] = Hex(t.Control.DefaultBackgroundColor),
                 // F21
                 ["pagesAltered"] = t.PagesAltered,
                 ["pagesTools"] = t.PagesTools is { } tools ? new JsonObject { ["level"] = tools.Level, ["reason"] = tools.Reason } : null,
                 ["workingCopy"] = t.WorkingCopy is not null,
+                // F24
+                ["textMode"] = t.TextMode, ["textEditing"] = t.TextEditing, ["textChanged"] = t.TextChanged, ["textNotice"] = t.TextNoticeReason,
+                // F28
+                ["redactMode"] = t.RedactMode, ["marks"] = t.Marks, ["marksPending"] = t.MarksPending, ["redacting"] = t.Redacting,
                 ["signed"] = t.Signed,
                 ["signedPagesAcknowledged"] = t.SignedPagesAcknowledged,
                 ["bannerButtons"] = new JsonArray([.. t.BannerButtons.Select(b => (JsonNode)JsonValue.Create(b))]),
@@ -265,12 +291,8 @@ public sealed class TestControlServer(string scope, MainForm form, ScriptedPromp
                 ["enabled"] = i.Enabled,
             })]),
             ["fileMenu"] = menu,
-            ["toolbar"] = new JsonArray([.. form.ToolbarState().Select(i => (JsonNode)new JsonObject
-            {
-                ["id"] = i.Id,
-                ["text"] = i.Text,
-                ["enabled"] = i.Enabled,
-            })]),
+            // F29
+            ["ribbon"] = Ribbon(form.ReportRibbon()),
             ["windowCount"] = Application.OpenForms.Cast<Form>().Count(f => f.Visible), ["tabs"] = tabs, ["servedRequests"] = served,
             ["prompts"] = new JsonArray([.. prompt.Shown.Select(p => (JsonNode)new JsonObject
             {
@@ -291,6 +313,31 @@ public sealed class TestControlServer(string scope, MainForm form, ScriptedPromp
             },
         };
     }
+
+    static JsonObject Ribbon(RibbonReport r) => new JsonObject
+    {
+        ["tab"] = r.Tab,
+        ["tabs"] = new JsonArray([.. r.Tabs.Select(t => (JsonNode)JsonValue.Create(t))]),
+        ["oneLine"] = r.OneLine,
+        ["groupsShown"] = r.GroupsShown,
+        ["height"] = r.Height,
+        ["fullScreen"] = r.FullScreen,
+        ["items"] = new JsonArray([.. r.Items.Select(i => (JsonNode)new JsonObject
+        {
+            ["id"] = i.Id,
+            ["text"] = i.Text,
+            ["enabled"] = i.Enabled,
+            ["on"] = i.On,
+            ["dimmed"] = i.Dimmed,
+            ["shown"] = i.Shown,
+            ["x"] = i.Bounds.X,
+            ["y"] = i.Bounds.Y,
+            ["width"] = i.Bounds.Width,
+            ["height"] = i.Bounds.Height,
+            ["window"] = i.Window.ToInt64(),
+        })]),
+        ["status"] = new JsonObject([.. r.Status.Select(s => KeyValuePair.Create<string, JsonNode?>(s.Id, JsonValue.Create(s.Text)))]),
+    };
 
     static string Hex(Color c) => $"#{c.R:x2}{c.G:x2}{c.B:x2}";
 

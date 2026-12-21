@@ -14,6 +14,8 @@ public sealed record VerifierResult(bool Possible, IReadOnlyList<UnflattenableAn
 {
     public bool NeedAppearances { get; init; }
     public bool More { get; init; }
+    // Annotations with a comment (text and a popup) that become part of the page: the comment does not.
+    public int Comments { get; init; }
 }
 
 // Annotations qpdf --flatten-annotations leaves in place (no /AP /N), read from qpdf --json=2 output, untrusted (F6).
@@ -47,18 +49,23 @@ public static class FlattenVerifier
             var root = parsed.Root;
             var need = root.TryGetProperty("acroform", out var form) && form.TryGetProperty("needappearances", out var na) && na.ValueKind == JsonValueKind.True;
             var items = new List<UnflattenableAnnotation>();
+            var comments = 0;
             foreach (var (number, annot) in parsed.Annotations())
             {
                 if (clock.Elapsed > MaxTime) return s_impossible;
                 var subtype = parsed.Subtype(annot);
                 if (subtype is "Link" or "Popup" or "Widget") continue; // form fields: the NeedAppearances notice
-                if (!remaining && annot.TryGetProperty("/AP", out var ap) && parsed.Resolve(ap) is { ValueKind: JsonValueKind.Object } apd && apd.TryGetProperty("/N", out _)) continue;
-                if (items.Count == MaxItems) return new VerifierResult(true, items) { NeedAppearances = need, More = true };
+                if (!remaining && annot.TryGetProperty("/AP", out var ap) && parsed.Resolve(ap) is { ValueKind: JsonValueKind.Object } apd && apd.TryGetProperty("/N", out _))
+                {
+                    if (subtype != "FreeText" && annot.TryGetProperty("/Popup", out _) && annot.TryGetProperty("/Contents", out var said) && PdfString(parsed.Resolve(said).GetString() ?? "").Length > 0) comments++;
+                    continue;
+                }
+                if (items.Count == MaxItems) return new VerifierResult(true, items) { NeedAppearances = need, More = true, Comments = comments };
                 var shown = s_known.Contains(subtype) ? subtype : "other";
                 var contents = shown == "FreeText" && annot.TryGetProperty("/Contents", out var c) ? PdfString(parsed.Resolve(c).GetString() ?? "") : null;
                 items.Add(contents is null ? new(number, shown, null, null) : new(number, shown, DisplayText.Sanitize(contents), NonWinAnsiChars(contents)));
             }
-            return new VerifierResult(true, items) { NeedAppearances = need };
+            return new VerifierResult(true, items) { NeedAppearances = need, Comments = comments };
         }
         catch (Exception e) when (QpdfJson.IsMalformed(e))
         {
@@ -110,6 +117,9 @@ public sealed class QpdfJson : IDisposable
     }
 
     public JsonElement Root => _doc.RootElement;
+
+    // Every indirect object that is not a stream, by its reference ("10 0 R").
+    public IEnumerable<KeyValuePair<string, JsonElement>> Objects => _objects;
 
     // Null when the output is larger than FlattenVerifier.MaxJsonBytes; malformed content throws (IsMalformed).
     public static QpdfJson? Read(Stream json)

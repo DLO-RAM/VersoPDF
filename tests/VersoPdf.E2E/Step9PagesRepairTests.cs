@@ -192,7 +192,7 @@ public class PagesRepairAndBusyE2ETests
         while (!File.Exists(target) && sw.Elapsed < TimeSpan.FromSeconds(60)) await Task.Delay(200, TestContext.Current.CancellationToken);
         await env.App.WaitForStateAsync(s => !S9.Tab(s).GetProperty("pagesBusy").GetBoolean() && s.GetProperty("pendingSaves").GetInt32() == 0, "not busy after the export");
         Assert.Equal("false", await env.Page.EvaluateAsync<string>("() => document.documentElement.dataset.versoBusy"));
-        await env.Page.Locator("#editorFreeTextButton").ClickAsync(new() { Force = true, Timeout = 10_000 });
+        await Ribbon.PressAsync(env.App, "text");
         await env.Page.WaitForTimeoutAsync(500);
         Assert.Equal(3, await env.Panel.EditorModeAsync());                                        // FreeText tool started: nothing holds the page
     }

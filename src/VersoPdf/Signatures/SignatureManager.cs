@@ -7,8 +7,8 @@ using VersoPdf.Windowing;
 namespace VersoPdf.Signatures;
 
 // F19: the logic of "Manage signatures", without any window; the dialog (SignatureManagerForm) and the test prompt
-// call it with the opaque ids of Items (read again after every action). add / openFolder: the window's commands.
-public sealed class SignatureManager(SignatureStore store, SettingsStore settings, IUserPrompt prompt, Action? add = null, Action? openFolder = null)
+// call it with the opaque ids of Items (read again after every action). add / openFolder / create (F32): the window's commands.
+public sealed class SignatureManager(SignatureStore store, SettingsStore settings, IUserPrompt prompt, Action? add = null, Action? openFolder = null, Action? create = null)
 {
     IReadOnlyList<SignatureImage> _items = [];
 
@@ -81,6 +81,13 @@ public sealed class SignatureManager(SignatureStore store, SettingsStore setting
 
     public void OpenFolder() => openFolder?.Invoke();
 
+    // F32: a signature drawn or typed in the application.
+    public void Create()
+    {
+        create?.Invoke();
+        Refresh();
+    }
+
     // The list as it is now (files added, renamed or removed by hand meanwhile).
     SignatureImage? Find(string id)
     {
@@ -107,9 +114,12 @@ public sealed class SignatureManager(SignatureStore store, SettingsStore setting
     }
 
     // kind signatureNameInvalid, code = the reason (empty, edges, char, reserved, tooLong, taken).
-    void Refuse(IWin32Window? owner, SignatureNameCheck reason, string typed)
-    {
-        var text = reason switch
+    void Refuse(IWin32Window? owner, SignatureNameCheck reason, string typed) =>
+        prompt.ShowInfo(owner, "signatureNameInvalid", Explain(reason, typed), Code(reason));
+
+    // Why a typed name is refused (also shown by the dialog that creates a signature, F32).
+    public static string Explain(SignatureNameCheck reason, string typed) =>
+        reason switch
         {
             SignatureNameCheck.Empty => Strings.SignatureNameEmpty,
             SignatureNameCheck.Edges => Strings.SignatureNameEdges,
@@ -118,8 +128,6 @@ public sealed class SignatureManager(SignatureStore store, SettingsStore setting
             SignatureNameCheck.TooLong => Strings.SignatureNameTooLong,
             _ => Strings.Format(Strings.SignatureNameTaken, DisplayText.Sanitize(typed)),
         };
-        prompt.ShowInfo(owner, "signatureNameInvalid", text, Code(reason));
-    }
 
     // A control character is named by its code point, never printed.
     static string Printable(char? c) => c switch

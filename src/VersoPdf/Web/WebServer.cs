@@ -107,6 +107,32 @@ public sealed partial class WebServer
     // F21: an inserted PDF not saved yet, served instead of the document's bytes (DocumentTab.WorkingCopy); null = the document.
     public byte[]? WorkingCopy { get; set; }
 
+    // F24: what the page reads while a text is edited, one at a time: a page's content stream, then the candidate document.
+    (string Id, byte[] Bytes, string ContentType)? _textEdit;
+
+    // Its URL: a new random id each time. Null bytes: nothing is served any more.
+    public string ServeTextEdit(byte[]? bytes, string contentType = "application/octet-stream")
+    {
+        if (bytes is null)
+        {
+            _textEdit = null;
+            return "";
+        }
+        var id = Convert.ToHexStringLower(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16));
+        _textEdit = (id, bytes, contentType);
+        return "/edit/" + id;
+    }
+
+    // F28: the redacted copy the page checks before it is saved. Its URL: a new random id each time; null: nothing is served any more.
+    (string Id, byte[] Bytes)? _copy;
+
+    public string ServeCopy(byte[]? bytes)
+    {
+        var id = Convert.ToHexStringLower(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16));
+        _copy = bytes is null ? null : (id, bytes);
+        return bytes is null ? "" : "/copy/" + id;
+    }
+
     public IReadOnlyList<ServedRequest> Served { get
     {
         lock (_servedLock) return [.. _served];
@@ -140,6 +166,8 @@ public sealed partial class WebServer
         // Signature images by opaque id (F7): only ids the host issued, never a file name.
         if (SignaturePath().Match(path) is { Success: true } sig)
             return SignatureResolver?.Invoke(sig.Groups[1].Value) is { } image ? Ok(image.ContentType, image.Bytes, head, ("Cache-Control", "no-store")) : Status(404);
+        if (_textEdit is { } edit && path == "/edit/" + edit.Id) return Ok(edit.ContentType, edit.Bytes, head, ("Cache-Control", "no-store"));
+        if (_copy is { } copy && path == "/copy/" + copy.Id) return Ok("application/pdf", copy.Bytes, head, ("Cache-Control", "no-store"));
         if (!_files.TryGetValue(path, out var file)) return Status(404);
         var mime = s_mime.GetValueOrDefault(Path.GetExtension(path), "application/octet-stream");
         byte[] bytes;

@@ -50,6 +50,14 @@ public static class SignatureNames
         return SignatureNameCheck.Ok;
     }
 
+    // F32: the name of a new signature, saved as a PNG: the rules of a rename, except that a name already taken is allowed (the store
+    // then adds " (2)").
+    public static SignatureNameCheck ValidateNew(string name, string? directory = null)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        return name.Length == 0 ? SignatureNameCheck.Empty : Validate(name, ".png", [], directory);
+    }
+
     // The first character Windows refuses in a file name (< > : " / \ | ? * or a control character), or null.
     public static char? InvalidChar(string name)
     {

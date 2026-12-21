@@ -9,13 +9,15 @@
     <NeutralLanguage>en</NeutralLanguage>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <ApplicationVisualStyles>true</ApplicationVisualStyles>
-    <Version>0.7.4</Version>
+    <Version>0.8.0</Version>
     <!-- Restored for the published runtime too: the lock file is the same for build and publish. -->
     <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
     <!-- DOTNET_STARTUP_HOOKS must not inject code into the reader. -->
     <StartupHookSupport>false</StartupHookSupport>
     <!-- Needed by the code that LibraryImport generates for P/Invoke; no hand-written unsafe code. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- WFO1000: how the Windows Forms designer would write the properties of our controls; no designer is used. -->
+    <NoWarn>$(NoWarn);WFO1000</NoWarn>
     <!-- F16: first icon group of the exe (taskbar, Alt+Tab, .pdf files through DefaultIcon "<exe>",0). Made by Resources\make-icon.ps1. -->
     <ApplicationIcon>Resources\app.ico</ApplicationIcon>
   </PropertyGroup>
@@ -24,11 +26,15 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="VersoPdf.Tests" />
+    <InternalsVisibleTo Include="VersoPdf.IntegrationTests" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" />
   </ItemGroup>
   <ItemGroup>
     <None Include="bridge\bridge.js" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="bridge\textedit.js" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="bridge\redact.js" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="bridge\ribbon.js" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

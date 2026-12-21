@@ -12,8 +12,8 @@ namespace VersoPdf.Tests;
 //         AccentText, PdfBar, PdfBarText, Field, FieldBorder, Canvas, Side, Separator, Text, Muted ; const int Radius = 4, TabRadius = 6 ;
 //         static int ToColorRef(Color) -> 0x00BBGGRR
 //     static class ThemeCss : static string Build() ; static IReadOnlyList<string> Variables (every redefined "--name", with the dashes)
-//     sealed class GraphiteRenderer : ToolStripProfessionalRenderer, public parameterless constructor; the Sign button is the item with Name "sign".
-// Choices that differ from the mockup: FieldBorder is #6b6f78 (not #3a3d43); the toolbar keeps its buttons.
+//     sealed class GraphiteRenderer : ToolStripProfessionalRenderer, public parameterless constructor.
+// Choices that differ from the mockup: FieldBorder is #6b6f78 (not #3a3d43).
 public class GraphiteTokenTests
 {
     static string Hex(Color c) => $"#{c.R:x2}{c.G:x2}{c.B:x2}";
@@ -249,31 +249,6 @@ public class GraphiteRendererTests
     internal static void AssertNear(Color expected, Color actual, string what, int tolerance = 6) =>
         Assert.True(Math.Abs(expected.R - actual.R) <= tolerance && Math.Abs(expected.G - actual.G) <= tolerance && Math.Abs(expected.B - actual.B) <= tolerance,
             $"{what}: expected #{expected.R:x2}{expected.G:x2}{expected.B:x2}, got #{actual.R:x2}{actual.G:x2}{actual.B:x2}");
-
-    [Trait("Req", "F18")]
-    [Fact] // U-F18-04
-    public void U_F18_04_toolbar_background_sign_button_and_hovered_item_use_the_tokens()
-    {
-        var samples = Sta(() =>
-        {
-            using var strip = new ToolStrip { Dock = DockStyle.None, Size = new Size(420, 30), Renderer = new GraphiteRenderer(), GripStyle = ToolStripGripStyle.Hidden };
-            var plain = new ToolStripButton("Plain");
-            var sign = new ToolStripSplitButton("Sign") { Name = "sign" };
-            var hover = new ToolStripButton("Hover");
-            strip.Items.AddRange([plain, sign, hover]);
-            strip.CreateControl();
-            _ = strip.Handle;
-            strip.PerformLayout();
-            hover.Select();
-            using var bitmap = new Bitmap(strip.Width, strip.Height);
-            strip.DrawToBitmap(bitmap, new Rectangle(Point.Empty, strip.Size));
-            Color Top(ToolStripItem item) => bitmap.GetPixel(item.Bounds.Left + item.Bounds.Width / 2, item.Bounds.Top + 3);
-            return (Background: bitmap.GetPixel(strip.Width - 8, 8), Sign: Top(sign), Hover: Top(hover));
-        });
-        AssertNear(Graphite.Bar, samples.Background, "toolbar background");
-        AssertNear(Graphite.Accent, samples.Sign, "Sign button");
-        AssertNear(Graphite.Hover, samples.Hover, "hovered item");
-    }
 }
 
 // Accessibility of the theme. API: static bool Graphite.ShouldApply(bool highContrast)
@@ -375,26 +350,6 @@ public class ThemeAccessibilityUnitTests
             return item.HasDropDown;
         });
         Assert.False(hasDropDown);
-    }
-
-    [Trait("Req", "F18")]
-    [Fact] // the overflow button is not drawn with the default gradient
-    public void U_F18_11_the_overflow_button_background_is_the_bar_color()
-    {
-        var pixel = GraphiteRendererTests.Sta(() =>
-        {
-            using var strip = new ToolStrip { Dock = DockStyle.None, Size = new Size(70, 30), Renderer = new GraphiteRenderer(), GripStyle = ToolStripGripStyle.Hidden, CanOverflow = true };
-            for (var i = 0; i < 6; i++) strip.Items.Add(new ToolStripButton("Button " + i));
-            strip.CreateControl();
-            _ = strip.Handle;
-            strip.PerformLayout();
-            Assert.True(strip.OverflowButton.Visible, "the strip must overflow for this test");
-            using var bitmap = new Bitmap(strip.Width, strip.Height);
-            strip.DrawToBitmap(bitmap, new Rectangle(Point.Empty, strip.Size));
-            var b = strip.OverflowButton.Bounds;
-            return bitmap.GetPixel(b.Left + 2, b.Top + 3);
-        });
-        GraphiteRendererTests.AssertNear(Graphite.Bar, pixel, "overflow button", tolerance: 3);
     }
 }
 

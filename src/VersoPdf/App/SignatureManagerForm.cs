@@ -40,6 +40,7 @@ public sealed class SignatureManagerForm : GraphiteDialog
         _setDefault = Command(Strings.ButtonSetDefault, () => _manager.SetDefault(SelectedId));
         _rename = Command(Strings.ButtonRename, () => _manager.Rename(this, SelectedId));
         _delete = Command(Strings.ButtonDelete, () => _manager.Delete(this, SelectedId));
+        var create = Command(Strings.ButtonCreate, _manager.Create);
         var add = Command(Strings.ButtonAdd, _manager.Add);
         var folder = Command(Strings.ButtonOpenFolder, _manager.OpenFolder);
         var close = ThemedButton(Strings.ButtonClose);
@@ -51,7 +52,7 @@ public sealed class SignatureManagerForm : GraphiteDialog
             FlowDirection = FlowDirection.TopDown,
             WrapContents = false,
         };
-        foreach (var b in new[] { _setDefault, _rename, _delete, add, folder, close })
+        foreach (var b in new[] { _setDefault, _rename, _delete, create, add, folder, close })
         {
             b.MinimumSize = new Size(LogicalToDeviceUnits(120), 0);
             buttons.Controls.Add(b);
@@ -135,22 +136,6 @@ public sealed class SignatureManagerForm : GraphiteDialog
     void DrawItem(object? sender, DrawItemEventArgs e)
     {
         if (e.Index < 0 || e.Index >= _list.Items.Count || _list.Items[e.Index] is not SignatureImage item) return;
-        var selected = (e.State & DrawItemState.Selected) != 0;
-        var back = selected ? Graphite.Pick(Graphite.Hover, SystemColors.Highlight) : _list.BackColor;
-        var fore = selected ? Graphite.Pick(Graphite.Text, SystemColors.HighlightText) : _list.ForeColor;
-        using (var brush = new SolidBrush(back)) e.Graphics.FillRectangle(brush, e.Bounds);
-        var inset = LogicalToDeviceUnits(8);
-        var text = new Rectangle(e.Bounds.X + inset, e.Bounds.Y, e.Bounds.Width - 2 * inset, e.Bounds.Height);
-        const TextFormatFlags flags = TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis;
-        var isDefault = _defaultId == item.Id;
-        var tagWidth = 0;
-        if (isDefault)
-        {
-            var tag = Strings.SignatureDefaultTag;
-            tagWidth = TextRenderer.MeasureText(e.Graphics, tag, _list.Font).Width + inset;
-            TextRenderer.DrawText(e.Graphics, tag, _list.Font, text, Graphite.Pick(Graphite.Muted, fore), flags | TextFormatFlags.Right);
-        }
-        TextRenderer.DrawText(e.Graphics, DisplayText.Sanitize(item.Label), _list.Font, text with { Width = text.Width - tagWidth }, fore, flags);
-        if ((e.State & DrawItemState.Focus) != 0) e.DrawFocusRectangle();
+        GraphiteDialog.DrawListItem(e, DisplayText.Sanitize(item.Label), _defaultId == item.Id ? Strings.SignatureDefaultTag : null);
     }
 }

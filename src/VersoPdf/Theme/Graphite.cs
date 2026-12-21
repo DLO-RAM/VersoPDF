@@ -40,6 +40,14 @@ public static class Graphite
     public static Color MenuSurface { get; } = Rgb(0x2b2d31);
     public static Color MenuBorder { get; } = Rgb(0x3f4249);
 
+    // Ribbon (F29): a tool that is on (the accent over PdfBar), a pressed button, a command that cannot be used now.
+    public static Color RibbonOn { get; } = Blend(PdfBar, Accent, 0.16);
+    public static Color RibbonOnHover { get; } = Blend(PdfBar, Accent, 0.26);
+    public static Color RibbonOnBorder { get; } = Blend(PdfBar, Accent, 0.42);
+    public static Color RibbonOptions { get; } = Blend(PdfBar, Accent, 0.07);
+    public static Color RibbonPressed { get; } = Rgb(0x44474e);
+    public static Color RibbonDisabled { get; } = Rgb(0x676a72);
+
     // DWM's COLORREF: 0x00BBGGRR.
     public static int ToColorRef(Color color) => color.R | (color.G << 8) | (color.B << 16);
 

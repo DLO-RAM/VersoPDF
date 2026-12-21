@@ -8,13 +8,16 @@ A personal project, shared as is: English interface, no installer, unsigned exec
 
 - Every PDF opened from Explorer goes to a new tab of the running window, never to a second window.
 - Reading: zoom, search, outline, thumbnails, links, printing, text selection (the pdf.js viewer).
-- Annotations: free text, drawing, highlight, images. A **Sign** button inserts a saved signature image in one click.
+- Annotations: free text, drawing, highlight, images, and comments on highlights, drawings and images; the comments of other programs are shown with their author, date and replies. A **Sign** button inserts a saved signature image in one click.
 - PDF forms: fill in and save.
 - **Flatten and save as…**: merges the annotations into the page content. The original file is never modified.
-- Page organisation from the thumbnails: move, delete, copy, cut and paste pages, extract a selection to a new PDF, insert another PDF.
+- Page organisation from the thumbnails: move, delete, copy, cut, paste and rotate pages, extract a selection to a new PDF, insert another PDF.
 - Safe saving: a write never damages the original, and the app asks before closing a tab with unsaved changes. Deleted annotations leave no trace in the saved file (except in digitally signed or encrypted PDFs, which are saved incrementally to keep their signatures).
-- Session restore, recent files, Ctrl+Shift+T to reopen a closed tab. Window position and preferences are kept per PC, and the window always comes back on a visible screen.
+- A ribbon with every command, a search of tools (Alt+Q), and its size to choose (Ctrl+F1).
+- Session restore, recent files, Ctrl+Shift+T to reopen a closed tab, Ctrl+Page Down and Ctrl+Page Up to change tabs. Window position and preferences are kept per PC, and the window always comes back on a visible screen.
 - Dark "Graphite" theme for the whole interface. Pages stay white.
+- A PDF opened from a mail (classic or new Outlook) is a temporary copy: Save asks where to keep it, starting in Documents.
+- F5 reads the file again when another program changed it; unsaved changes are asked about first.
 
 ## Security design
 

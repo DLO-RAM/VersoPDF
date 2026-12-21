@@ -40,11 +40,10 @@
 //                                                                      F11_document_reopens_at_the_last_page_read...
 // 15. PDFViewerApplication.pdfViewer: scrollMode, isInPresentationMode, isChangingPresentationMode, container, nextPage(),
 //     previousPage(): F17, the wheel turns the page in "page" scroll mode (no option does)  E-PJ-08, E-F17-01
+//     focus(), update(): F3, Ctrl+Home and Ctrl+End (update() records the place a resize zooms back to)  E-F3-01, E-F3-06
 // 16. F18 Graphite: the host's sheet (config.themeCss, ThemeCss.cs) redefines pdf.js CSS variables on :root, #viewsManager and
 //     the .editToolbar of annotation editors, plus accent-color on .editorParamsSlider and an outline on
-//     .toolbarButton:focus-visible; menus: #secondaryToolbar (::before/::after, .menuContainer, .toolbarButton.labeled,
-//     .toggled, .horizontalToolbarSeparator), .popupMenu > button, #scaleSelect as appearance: base-select (::picker(select),
-//     ::picker-icon, > option, ::checkmark); F21: --status-undo-bg, --status-waiting-bg, --image-dragging-placeholder-bg,
+//     .toolbarButton:focus-visible; menus: .popupMenu > button; F21: --status-undo-bg, --status-waiting-bg, --image-dragging-placeholder-bg,
 //     --views-text-color on #viewsManager; all in @media (forced-colors: none); with the official viewerCssTheme = 2
 //                                                                      U-PJ-09, E-PJ-09, E-F18-03
 // 17. F21: PDFViewerApplication.pdfDocument.pagesMapper: getMapping() (source page of each position; null/undefined unchanged),
@@ -69,6 +68,38 @@
 //     of PDFViewerApplication._initializePageLabels
 //     (reproduced, with the public getPageLabels() and the option disablePageLabels); eventBus "presentationmodechanged";
 //     plus internals 10 and 15                                          E-PJ-16
+// 25. F24: #editorModeButtons, the group of annotation tools, gets the "Edit text" button; textedit.js uses the public API
+//     (getPage, getTextContent, render, getDocument), pdfViewer.getPageView(i).viewport/div/pdfPage, pdfViewer.container, the
+//     .textLayer class and page.commonObjs (bold, italic and fallback name of a font)                        E-F24-01
+// 26. F21 rotation: #viewsManagerStatusActionOptions, the "Manage" menu, gets two items, styled as pdf.js's own (class noIcon) and
+//     enabled with its "Export selected…" (both need a selection only). pdf.js moves through a fixed list of items: the arrow keys,
+//     Home and End are handled here                                     E-PJ-19
+// 27. F25: #documentProperties, in the "»" menu, gets "Combine files…" before it (classes toolbarButton and labeled, as its own items);
+//     PDFViewerApplication.secondaryToolbar.close() closes the menu     E-PJ-20
+// 28. F26: #documentProperties, in the "»" menu, gets "Password protection…" before it (classes toolbarButton and labeled, as its own
+//     items); PDFViewerApplication.secondaryToolbar.close() closes the menu  E-PJ-21
+// 29. F4 comments: #commentManagerDialog with #commentManagerTextInput and #commentManagerSaveButton (enabled when the text typed
+//     differs), and the popup {contents, rect} of a serialized annotation, whose rect follows the zoom (drawings)  E-PJ-22, E-F5-22
+//     pdfjsLib.AnnotationLayer, its property _commentManager: with one, the layer shows saved comments without their author, a reply
+//     in place of the comment it answers, and no sticky note. Kept empty, so that they are shown as without comments; the editors have
+//     their own. #editorComment (the list of comments: no author, no sticky note) is hidden for the same reason  E-F4-09
+// 30. F27: #documentProperties, in the "»" menu, gets "Recognise text (OCR)" before it (classes toolbarButton and labeled, as its own
+//     items); PDFViewerApplication.secondaryToolbar.close() closes the menu; render() with the
+//     intent "print" does not wait for animation frames (none come in a hidden tab)  E-PJ-23
+// 31. F28: #documentProperties, in the "»" menu, gets "Redact" before it (classes toolbarButton and labeled, as its own items);
+//     PDFViewerApplication.secondaryToolbar.close(); redact.js, injected at its first use: the public API (getPage, render, getTextContent,
+//     getAnnotations, getDocument), pdfViewer.getPageView(i).viewport/div/id, #viewer .page[data-page-number], eventBus "pagerendered",
+//     "scalechanging", "rotationchanging" and "switchannotationeditormode" {mode: NONE}, #editorModeButtons, #printButton and
+//     #secondaryPrint (dimmed), window.print (as pdf.js replaces it: refused while marking), pdfViewer.optionalContentConfigPromise (the
+//     layers shown); render() with the intent "print" does not wait for animation frames (none come in a hidden tab), and draws an
+//     annotation whose entry in annotationStorage has noPrint false  E-PJ-24, E-F28-01, E-F28-17, E-F28-18
+// 32. F29, ribbon.js, injected with the window's ribbon: #toolbarContainer, #secondaryToolbar, .editorParamsToolbar and #findbar (hidden or
+//     placed by a sheet), --toolbar-height 0; the buttons pressed for a command (annotation tools, "Manage" menu, "+", #printButton,
+//     #documentProperties, #viewsManagerStatusUndoButton, .thumbnailPasteButton); PDFViewerApplication.viewsManager (isOpen, active, switchView,
+//     close), findBar.open(), pdfCursorTools.activeTool, pdfViewer.currentScale and currentScaleValue; eventBus "editingaction" {name: undo,
+//     redo, highlightSelection, commentSelection}, "switchcursortool", "switchscrollmode", "switchspreadmode", "zoomin", "zoomout",
+//     "firstpage", "previouspage", "nextpage", "rotatecw", "rotateccw", "presentationmode", "cursortoolchanged"; details of
+//     "editingstateschanged" (hasSomethingToUndo, hasSomethingToRedo, hasSelectedEditor)   E-PJ-25
 // 24. F4: the contenteditable of a .freeTextEditor (a free text in edition) inside #viewer, pdf.js's window "resize" listener, and
 //     pdfViewer.update() (draws the visible pages)                      E-F4-05, E-F4-07
 (config => {
@@ -131,6 +162,12 @@
   // F4 (internal 24): a resize of the page (a banner of the host, the window) makes pdf.js set a fitted zoom again, which closes the
   // free text being typed, even at the same scale. While one is open, the visible pages are drawn and the resize waits.
   const typingFreeText = () => document.querySelector('.freeTextEditor [contenteditable="true"]') !== null;
+  // F4 (internal 29): a comment being typed, not yet in its annotation.
+  const commentSave = () => {
+    const save = document.getElementById("commentManagerSaveButton");
+    return document.getElementById("commentManagerDialog")?.open && save && !save.disabled ? save : null;
+  };
+  const typing = () => typingFreeText() || commentSave() !== null;
   const ResizeDelayMs = 250; // the click that closes a free text may open another: the page does not move under it
   let lateResize = null;
   const resizeWhenTyped = () => {
@@ -157,12 +194,20 @@
   const pagesSelect = "#viewsManagerAddFileButton,#viewsManagerStatusActionCopy,#viewsManagerStatusActionCut,#viewsManagerStatusActionDelete";
   const pagesNone = pagesSelect + ",#viewsManagerStatusActionButton,.thumbnail>input[type=checkbox]";
   const toolButtons = "#editorFreeTextButton,#editorInkButton,#editorStampButton,#editorHighlightButton,#editorSignatureButton";
-  sheet.replaceSync("#secondaryOpenFile,#downloadButton,#secondaryDownload,#viewBookmark{display:none!important}"
+  sheet.replaceSync("#secondaryOpenFile,#downloadButton,#secondaryDownload,#viewBookmark,#editorComment{display:none!important}"
     + `html[data-verso-pages="select"] :is(${pagesSelect}),html[data-verso-pages="none"] :is(${pagesNone}),`
     + `html[data-verso-annotate="locked"] :is(${toolButtons}){opacity:0.4!important;cursor:not-allowed!important}`
     // A page operation of the host in progress (F21): everything waits.
     + `html[data-verso-busy="true"] :is(#viewerContainer,#viewsManager,#editorModeButtons){cursor:progress!important}`
     + `html[data-verso-busy="true"] :is(#thumbnailsView,#viewsManagerStatus,#editorModeButtons){opacity:0.6!important}`
+    // F24: the "Edit text" button, drawn like pdf.js's own: a T and a pencil.
+    + "#versoEditText::before{-webkit-mask-image:var(--verso-edit-text);mask-image:var(--verso-edit-text)}"
+    + `#versoEditText{--verso-edit-text:url("data:image/svg+xml,${encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'><path d='M2 4.5V3h8v1.5M6 3v9M4.5 12h3'/><path d='M9.5 13.5l.6-2.2 4-4 1.6 1.6-4 4z'/></svg>")}")}`
+    // F4 (internal 29): the panel of the tool in use would cover the comment shown near it, with its Edit and Delete buttons.
+    + "body:has(#commentPopup.selected:not(.hidden)) .editorParamsToolbar{display:none}"
+    // F28: the icon of "Redact", drawn like pdf.js's own: a page with lines, one of them blacked out.
+    + "#versoRedact::before{-webkit-mask-image:var(--verso-redact);mask-image:var(--verso-redact)}"
+    + `#versoRedact{--verso-redact:url("data:image/svg+xml,${encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='black' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'><path d='M3 1.5h10v13h-10zM5.5 4.5h5M5.5 11.5h5'/><path d='M5 6.4h6v2.6h-6z' fill='black'/></svg>")}")}`
     // F23 (internal 23): the document scrollbar of "page" scroll mode, over the container's scrollbar gutter (kept in this mode);
     // neutral colours here, Graphite's in the host's sheet, system colours in Windows high contrast.
     + "html[data-verso-docbar] #viewerContainer:not(.pdfPresentationMode){scrollbar-gutter:stable}"
@@ -173,6 +218,15 @@
     + "#versoDocBarBubble{position:absolute;z-index:1;transform:translateY(-50%);padding:4px 8px;border-radius:4px;"
     + "font:message-box;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap;max-width:240px;overflow:hidden;"
     + "text-overflow:ellipsis;pointer-events:none;background-color:Canvas;color:CanvasText;border:1px solid CanvasText}"
+    // F25: the icon of "Combine files…", drawn like pdf.js's own.
+    + "#versoCombine::before{-webkit-mask-image:var(--verso-combine);mask-image:var(--verso-combine)}"
+    + `#versoCombine{--verso-combine:url("data:image/svg+xml,${encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='black' stroke-width='1.3' stroke-linejoin='round'><path d='M2.5 1.5h5v6h-5zM8.5 8.5h5v6h-5zM10.5 2v3.5m-1.7-1.7h3.5M5 10v3.5m-1.7-1.7h3.5'/></svg>")}")}`
+    // F26: the icon of "Password protection…", drawn like pdf.js's own.
+    + "#versoPassword::before{-webkit-mask-image:var(--verso-password);mask-image:var(--verso-password)}"
+    + `#versoPassword{--verso-password:url("data:image/svg+xml,${encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='black' stroke-width='1.3' stroke-linejoin='round'><path d='M3.5 7.5h9v6h-9zM5.5 7.5v-2.5a2.5 2.5 0 0 1 5 0v2.5M8 9.8v1.6'/></svg>")}")}`
+    // F27: the icon of "Recognise text (OCR)", drawn like pdf.js's own.
+    + "#versoOcr::before{-webkit-mask-image:var(--verso-ocr);mask-image:var(--verso-ocr)}"
+    + `#versoOcr{--verso-ocr:url("data:image/svg+xml,${encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='black' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'><path d='M2 5v-3h3M11 2h3v3M14 11v3h-3M5 14h-3v-3M5 5.5h6M8 5.5v5.5'/></svg>")}")}`
     + "@media (forced-colors:active){#versoDocBar,#versoDocBarThumb,#versoDocBarBubble{forced-color-adjust:none}"
     + "#versoDocBar{background-color:Canvas;border-inline-start:1px solid CanvasText}#versoDocBarThumb{background-color:CanvasText}"
     + "#versoDocBarThumb:hover,#versoDocBarThumb[data-dragging]{background-color:Highlight}}");
@@ -238,7 +292,7 @@
       enableSignatureEditor: false,
       enableUpdatedAddImage: false,
       enableAltText: false,
-      enableComment: false,
+      enableComment: true, // F4: a text attached to a highlight, a drawing or an image
       enableHighlightFloatingButton: false,
       enableSplitMerge: true, // F21: pdf.js's page organiser; the host writes the result
       enableMerge: true,
@@ -256,8 +310,93 @@
     if (prefs.defaultZoom !== undefined) official.defaultZoomValue = String(prefs.defaultZoom);
     for (const [name, value] of Object.entries(official)) options.set(name, value);
 
+    // F21 (internal 26): "Rotate pages right / left" in the "Manage" menu of the pages panel, before pdf.js builds that menu.
+    const exportButton = document.getElementById("viewsManagerStatusActionExport");
+    const rotateItems = [["versoRotateRight", config.rotateRightLabel, 1], ["versoRotateLeft", config.rotateLeftLabel, 3]].map(([id, label, turns]) => {
+      const item = document.createElement("button");
+      item.id = id;
+      item.className = "noIcon";
+      item.type = "button";
+      item.tabIndex = -1;
+      item.disabled = true;
+      item.dataset.turns = String(turns);
+      item.setAttribute("role", "menuitem");
+      const text = document.createElement("span");
+      text.textContent = label ?? "";
+      item.append(text);
+      exportButton?.before(item);
+      return item;
+    });
+    if (exportButton) {
+      new MutationObserver(() => {
+        for (const item of rotateItems) item.disabled = exportButton.disabled;
+      }).observe(exportButton, { attributes: true, attributeFilter: ["disabled"] });
+    }
+
     const app = window.PDFViewerApplication;
     const lib = globalThis.pdfjsLib;
+    // F24 (internal 25): "Edit text" after pdf.js's annotation tools, in #editorModeButtons. The host owns the mode: it answers with
+    // textMode, after injecting textedit.js the first time.
+    const editText = document.createElement("button");
+    editText.id = "versoEditText";
+    editText.className = "toolbarButton";
+    editText.type = "button";
+    editText.disabled = true;
+    editText.title = config.editTextLabel ?? "";
+    editText.setAttribute("aria-label", editText.title);
+    editText.setAttribute("aria-pressed", "false");
+    editText.addEventListener("click", () => post({ type: "textModeRequest" }));
+    document.getElementById("editorModeButtons")?.append(editText);
+    // F25 (internal 27): "Combine files…" in the "»" menu. The host shows its dialog; nothing of this page is sent.
+    const combine = document.createElement("button");
+    combine.id = "versoCombine";
+    combine.className = "toolbarButton labeled";
+    combine.type = "button";
+    combine.title = config.combineLabel ?? "";
+    combine.append(Object.assign(document.createElement("span"), { textContent: combine.title }));
+    combine.addEventListener("click", () => {
+      app.secondaryToolbar?.close();
+      if (loaded) post({ type: "combineRequest" });
+    });
+    document.getElementById("documentProperties")?.before(combine);
+    // F26 (internal 28): "Password protection…" in the "»" menu. The host shows its dialog; no password ever goes through the page.
+    const password = document.createElement("button");
+    password.id = "versoPassword";
+    password.className = "toolbarButton labeled";
+    password.type = "button";
+    password.title = config.passwordLabel ?? "";
+    password.append(Object.assign(document.createElement("span"), { textContent: password.title }));
+    password.addEventListener("click", () => {
+      app.secondaryToolbar?.close();
+      if (loaded) post({ type: "passwordRequest" });
+    });
+    document.getElementById("documentProperties")?.before(password);
+    // F4 (internal 29): saved comments are read with their author, date and replies, as pdf.js shows them without its comment manager.
+    Object.defineProperty(lib.AnnotationLayer.prototype, "_commentManager", { get: () => null, set() {} });
+    // F27 (internal 30): "Recognise text (OCR)" in the "»" menu. The host asks for the pages one by one (ocrPage).
+    const ocrItem = document.createElement("button");
+    ocrItem.id = "versoOcr";
+    ocrItem.className = "toolbarButton labeled";
+    ocrItem.type = "button";
+    ocrItem.title = config.ocrLabel ?? "";
+    ocrItem.append(Object.assign(document.createElement("span"), { textContent: ocrItem.title }));
+    ocrItem.addEventListener("click", () => {
+      app.secondaryToolbar?.close();
+      if (loaded) post({ type: "ocrRequest" });
+    });
+    document.getElementById("documentProperties")?.before(ocrItem);
+    // F28 (internal 31): "Redact" in the "»" menu. The host answers with redactMode, after injecting redact.js the first time.
+    const redactItem = document.createElement("button");
+    redactItem.id = "versoRedact";
+    redactItem.className = "toolbarButton labeled";
+    redactItem.type = "button";
+    redactItem.title = config.redactLabel ?? "";
+    redactItem.append(Object.assign(document.createElement("span"), { textContent: redactItem.title }));
+    redactItem.addEventListener("click", () => {
+      app.secondaryToolbar?.close();
+      if (loaded) post({ type: "redactRequest" });
+    });
+    document.getElementById("documentProperties")?.before(redactItem);
     const failureReason = error =>
       error instanceof lib.InvalidPDFException ? "invalid" : error instanceof lib.PasswordException ? "password" : "unexpected";
     let loaded = false, initialized = false, pendingPage = 0, editorSelected = false, lastUserInput = -1e9, synthetic = false;
@@ -282,7 +421,8 @@
         if (!s?.map) return "";
         let h1 = 0xdeadbeef, h2 = 0x41c6ce57; // cyrb53
         for (const [key, value] of s.map) {
-          const v = geometry.some(g => value[g] != null) ? { ...value, rect: undefined } : value;
+          let v = geometry.some(g => value[g] != null) ? { ...value, rect: undefined } : value;
+          if (value.popup?.rect) v = { ...v, popup: { ...value.popup, rect: undefined } }; // placed beside the annotation: same padding
           const text = key + ":" + JSON.stringify(v, stable) + "\n";
           for (let i = 0; i < text.length; i++) {
             const c = text.charCodeAt(i);
@@ -336,6 +476,8 @@
     let orderRequest = 0;
     let orderBytes = null;
     let exportPositions = [];
+    let rotatePositions = [];
+    let ocrPicture = null;
     let editorMode = 0;
     let lastAnnotateBlocked = -1e9;
     const hasEditor = () => {
@@ -351,7 +493,7 @@
     const availability = annotations => {
       if (passwordAsked) return ["none", "password"];
       if (!scanDone) return ["none", "checking"];
-      if (annotations === null || annotations !== savedAnnotationsHash || typingFreeText()) return ["none", "unsaved"];
+      if (annotations === null || annotations !== savedAnnotationsHash || typing()) return ["none", "unsaved"];
       if (scanAnnotated || hasEditor()) return ["select", "annotated"];
       return ["full", "none"];
     };
@@ -432,25 +574,28 @@
     }
     const scheduleCheck = () => { if (!checkTimer) checkTimer = setTimeout(check, 250); };
     // Before a save only: free texts being typed are committed with pdf.js's own Ctrl+Enter, sent to each editor in edit mode
-    // without bubbling, so no viewer shortcut sees it (internal 14).
+    // without bubbling, so no viewer shortcut sees it (internal 14); a comment being typed, with its Save button (internal 29).
     const commitEditing = () => {
       synthetic = true;
       try {
         for (const el of document.querySelectorAll('.freeTextEditor [contenteditable="true"]'))
           el.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", ctrlKey: true, bubbles: false, cancelable: true }));
+        commentSave()?.click();
       } finally {
         synthetic = false;
       }
     };
     for (const type of ["pointerup", "keyup", "input", "change", "paste", "drop", "dragend"]) document.addEventListener(type, scheduleCheck, true);
-    // Text typed in a free text not yet committed is not in the hash: the typing itself marks the tab modified (once).
+    // Text typed in a free text or a comment not yet committed is not in the hash: the typing itself marks the tab modified (once).
     document.addEventListener("input", e => {
-      if (!loaded || reportedHash === "typing" || !(e.target instanceof Element) || !e.target.closest(".freeTextEditor") || !e.target.textContent) return;
+      if (!loaded || reportedHash === "typing" || !(e.target instanceof Element)) return;
+      if (e.target.id === "commentManagerTextInput" ? !e.target.value : !e.target.closest(".freeTextEditor") || !e.target.textContent) return;
       reportedHash = "typing";
       post({ type: "modified", seq: ++seq });
     }, true);
     // F11: only what the user chooses becomes a default, not what a document asks for (/PageMode, /PageLayout).
-    for (const type of ["pointerdown", "keydown", "click", "change", "input", "wheel"])
+    // versocommand: a command of the window's ribbon (F29).
+    for (const type of ["pointerdown", "keydown", "click", "change", "input", "wheel", "versocommand"])
       document.addEventListener(type, () => {
         if (!synthetic) lastUserInput = performance.now();
       }, true);
@@ -755,6 +900,23 @@
       if (docBarRepeat?.id === e.pointerId) stopDocBarRepeat();
     }
 
+    // F3: Ctrl+Home and Ctrl+End, the first and last page shown, whatever the scroll mode and wherever the focus is. Chromium only scrolls the
+    // element that has the focus, and pdf.js has no such shortcut. Left alone in a field, a text being typed and a dialog.
+    // The jump runs in a timer, after the one in which pdf.js shows a page of its own choice once pages changed, and update() records the
+    // new place at once: pdf.js records it a frame late, and a resize before then zooms back to the old one (internal 15).
+    window.addEventListener("keydown", e => {
+      if (!e.ctrlKey || e.shiftKey || e.altKey || e.metaKey || e.key !== "Home" && e.key !== "End") return;
+      if (!loaded || !(e.target instanceof Element) || e.target.isContentEditable || e.target.closest("input:not([type=checkbox]), textarea, select, dialog")) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const first = e.key === "Home";
+      setTimeout(() => {
+        goTo(first ? 1 : shownPages());
+        app.pdfViewer.update();
+      });
+      app.pdfViewer.focus();
+    }, true);
+
     // ---- F21 guards (internals 19 and 21): window capture listeners, before pdf.js's own ----
     const stop = e => {
       e.preventDefault();
@@ -782,6 +944,17 @@
       post({ type: "pagesBlocked", reason });
       return false;
     };
+    // Keys of the "Manage" menu: every item that can be used, ours included (internal 26).
+    window.addEventListener("keydown", e => {
+      const menu = e.target instanceof Element ? e.target.closest("#viewsManagerStatusActionOptions") : null;
+      const step = { ArrowDown: 1, ArrowUp: -1, Home: 0, End: 0 }[e.key];
+      if (!menu || step === undefined) return;
+      const items = [...menu.querySelectorAll("button:not(:disabled)")];
+      if (items.length === 0) return;
+      stop(e);
+      const at = items.indexOf(e.target.closest("button"));
+      items.at(e.key === "Home" ? 0 : e.key === "End" ? -1 : (at + step) % items.length).focus();
+    }, true);
     const checkedPositions = () => [...document.querySelectorAll("#thumbnailsView .thumbnail > input[type=checkbox]:checked")]
       .map(box => parseInt(box.parentElement?.getAttribute("page-number") ?? "", 10))
       .filter(Number.isInteger);
@@ -809,6 +982,21 @@
         if (positions.length === 0) return;
         exportPositions = positions;
         post({ type: "exportRequest", count: positions.length });
+        return;
+      }
+      // "Rotate pages": written by the host with qpdf. The pages keep their order, so a document with saved annotations allows it too
+      // (level select); a signed one asks first.
+      const rotateItem = rotateItems.find(item => item.contains(target));
+      if (rotateItem) {
+        if (!selectAllowed()) return;
+        const positions = checkedPositions();
+        if (positions.length === 0) return;
+        if (pagesLocked) {
+          post({ type: "pagesGuard", reason: "signed" });
+          return;
+        }
+        rotatePositions = positions;
+        post({ type: "rotateRequest", count: positions.length, turns: Number(rotateItem.dataset.turns) });
         return;
       }
       const menuItem = target.closest("#viewsManagerStatusActionCopy, #viewsManagerStatusActionCut, #viewsManagerStatusActionDelete");
@@ -905,6 +1093,7 @@
       bus.on("documentloaded", () => {
         const doc = app.pdfDocument;
         loaded = true;
+        editText.disabled = false;
         savedHash = reportedHash = currentHash() ?? "";
         savedAnnotationsHash = annotationsHash() ?? "";
         post({ type: "loaded", numPages: doc.numPages, fingerprint: doc.fingerprints[0] });
@@ -1128,7 +1317,7 @@
         check();
       }
       // F21: the page order for the host, and the signature warning of a signed document.
-      else if (m.type === "pageOrderRequest" && Number.isInteger(m.requestId) && ["save", "flatten", "export", "insert"].includes(m.purpose))
+      else if (m.type === "pageOrderRequest" && Number.isInteger(m.requestId) && ["save", "flatten", "export", "insert", "rotate"].includes(m.purpose))
         pageOrder(m.requestId, m.purpose);
       // The host's policy for this load (F21), confirmed with its seq (the tests wait for it rather than sleep).
       else if (m.type === "pagesPolicy" && Number.isInteger(m.seq) && m.seq >= 1 && typeof m.locked === "boolean"
@@ -1140,6 +1329,10 @@
         setBusy(m.busy);
         post({ type: "pagesPolicyApplied", seq: m.seq });
       }
+      else if (m.type === "textMode") {
+        editText.classList.toggle("toggled", m.on === true);
+        editText.setAttribute("aria-pressed", String(m.on === true));
+      }
       // Close-time check: reports a pending change, then always answers (the host asks to save without an answer).
       else if (m.type === "checkModified" && Number.isInteger(m.seq) && m.seq >= 1) {
         if (loaded) {
@@ -1150,13 +1343,16 @@
       else if (m.type === "insertSignature" && Number.isInteger(m.requestId) && typeof m.url === "string" && m.url.startsWith("/signature/")
         && [m.widthPt, m.heightPt, m.maxWidthPt, m.maxHeightPt].every(Number.isFinite) && loaded)
         insertSignature(m.requestId, m.url, m.widthPt, m.heightPt, m.maxWidthPt, m.maxHeightPt);
+      else if (m.type === "ocrPage" && Number.isInteger(m.requestId) && [m.page, m.maxSide, m.maxPixels].every(n => Number.isInteger(n) && n >= 1))
+        ocrPage(m.requestId, m.page, m.maxSide, m.maxPixels);
+      else if (m.type === "ocrEnd") ocrPicture = null;
       else if (m.type === "goToPage" && Number.isInteger(m.page)) {
         if (initialized) goTo(m.page);
         else pendingPage = m.page;
       }
     });
-    // F21: save or flatten (changed pages only: notAltered otherwise), insert (the current order) or export (the selected
-    // positions, as source pages). Never with an unsaved annotation or form value: the host writes from the saved version.
+    // F21: save or flatten (changed pages only: notAltered otherwise), insert (the current order), rotate (the current order, the
+    // pages to turn as negative numbers) or export (the selected positions, as source pages). Never with an unsaved annotation or form value: the host writes from the saved version.
     // The list goes as little-endian 32-bit integers in the host's shared buffer.
     function pageOrder(id, purpose) {
       const fail = reason => post({ type: "pageOrderFailed", requestId: id, reason });
@@ -1175,7 +1371,7 @@
           return;
         }
         // An editor saved earlier is in the saved version: it only matters with changed pages (which cannot coexist with it).
-        if (annotationsHash() !== savedAnnotationsHash || typingFreeText() || (purpose !== "export" && hasEditor())) {
+        if (annotationsHash() !== savedAnnotationsHash || typing() || (purpose !== "export" && (purpose !== "rotate" || m) && hasEditor())) {
           fail("annotations");
           return;
         }
@@ -1188,6 +1384,14 @@
           }
         } else
           pages = m ?? Array.from({ length: shownPages() }, (_, i) => i + 1);
+        if (purpose === "rotate") {
+          const turned = new Set(rotatePositions);
+          pages = pages.map((p, i) => turned.has(i + 1) ? -p : p);
+          if (!pages.some(p => p < 0)) {
+            fail("noSelection");
+            return;
+          }
+        }
         const buffer = new Uint8Array(pages.length * 4);
         const view = new DataView(buffer.buffer);
         pages.forEach((p, i) => view.setInt32(i * 4, p, true));
@@ -1201,10 +1405,68 @@
       }
     }
 
-    // The host's shared buffer for the bytes of saveReady (no base64, no copy through JSON), or for a page order (kind pageOrder).
+    // F27: the picture of a page without text, for the host to read: 300 dpi within its limits, grey, the page's own content only (no
+    // annotation, no page colours). The page stays locked until the host is done: what it writes starts from the saved version.
+    async function ocrPage(id, number, maxSide, maxPixels) {
+      const picture = { id, grey: null };
+      const answer = message => {
+        if (ocrPicture === picture) post({ requestId: id, ...message });
+      };
+      ocrPicture = picture;
+      setBusy(true);
+      check();
+      if (!loaded || requestId) {
+        answer({ type: "ocrPageFailed", reason: "failed" });
+        return;
+      }
+      if (mapping() !== null || annotationsHash() !== savedAnnotationsHash || typingFreeText()) {
+        answer({ type: "ocrPageFailed", reason: "unsaved" });
+        return;
+      }
+      const canvas = document.createElement("canvas");
+      try {
+        const page = await app.pdfDocument.getPage(number);
+        if ((await page.getTextContent()).items.some(item => item.str?.trim())) {
+          answer({ type: "ocrPageFailed", reason: "hasText" });
+          return;
+        }
+        const unit = page.getViewport({ scale: 1 });
+        const scale = Math.min(300 / 72, maxSide / Math.max(unit.width, unit.height), Math.sqrt(maxPixels / (unit.width * unit.height)));
+        const width = Math.max(1, Math.floor(unit.width * scale)), height = Math.max(1, Math.floor(unit.height * scale));
+        canvas.width = width;
+        canvas.height = height;
+        const context = canvas.getContext("2d", { willReadFrequently: true });
+        await page.render({
+          canvas,
+          canvasContext: context,
+          viewport: page.getViewport({ scale }),
+          background: "#ffffff",
+          intent: "print",
+          annotationMode: lib.AnnotationMode.DISABLE,
+        }).promise;
+        const grey = new Uint8Array(width * height);
+        for (let y = 0; y < height; y += 256) {
+          const { data } = context.getImageData(0, y, width, Math.min(256, height - y));
+          for (let from = 0, to = y * width; from < data.length; from += 4)
+            grey[to++] = (data[from] * 77 + data[from + 1] * 150 + data[from + 2] * 29) >> 8;
+        }
+        page.cleanup(); // a long scan would otherwise stay decoded in memory, page after page
+        picture.grey = grey;
+        answer({ type: "ocrPageReady", width, height });
+      } catch {
+        answer({ type: "ocrPageFailed", reason: "failed" });
+      } finally {
+        canvas.width = canvas.height = 0;
+      }
+    }
+
+    // The host's shared buffer for the bytes of saveReady (no base64, no copy through JSON), for a page order (kind pageOrder) or for the
+    // picture of a page (kind ocrPage).
     webview.addEventListener("sharedbufferreceived", e => {
       const buffer = e.getBuffer();
       const data = e.additionalData;
+      if (data && data.kind === "textEdit") return; // F24: taken by textedit.js
+      if (data && data.kind === "redactPage") return; // F28: taken by redact.js
       if (data && data.kind === "pageOrder") {
         const id = orderRequest;
         const ok = orderBytes && id && data.requestId === id && buffer.byteLength === orderBytes.length;
@@ -1213,6 +1475,14 @@
         orderRequest = 0;
         orderBytes = null;
         if (ok) post({ type: "pageOrderWritten", requestId: id });
+        return;
+      }
+      if (data && data.kind === "ocrPage") {
+        const ok = ocrPicture?.grey && data.requestId === ocrPicture.id && buffer.byteLength === ocrPicture.grey.length;
+        if (ok) new Uint8Array(buffer).set(ocrPicture.grey);
+        webview.releaseBuffer(buffer);
+        ocrPicture = null;
+        if (ok) post({ type: "ocrPageWritten", requestId: data.requestId });
         return;
       }
       if (bytes && data && data.requestId === requestId && buffer.byteLength === bytes.length) {

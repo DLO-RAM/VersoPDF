@@ -11,12 +11,11 @@ namespace VersoPdf.E2E;
 //   state.restoreSession = bool ; state.toolsMenu = [{id, text, checked, enabled}] (the first one has id "restoreSession") ; state.recycled = [path]
 //   state.tabs[i].{pagesAltered: bool, pagesTools: {level, reason} | null (nothing received yet), workingCopy: bool, signedPagesAcknowledged: bool,
 //                  banner: also pagesUnsaved | pagesLocked}
-//   state.toolbar[i] = {id, text, enabled} as before ("sign" is disabled while pages are unsaved)
 //   commands: manageSignatures (opens the dialog through IUserPrompt.ManageSignatures; the scripted prompt consumes the queued answers
 //             "rename <i>", "delete <i>", "default <i>", "close", and the nested questions (new name, confirmation) take the following answers:
 //             a text for a name, "Yes" / "No" for a confirmation), reopenClosedTab, toolsMenu {id}, signMenu {id: "signature:<i>"|"add"|"manage"},
 //             signButton, bannerAction {index, action: "save"|"undoPages"|"flatten"|"dismiss"} (the buttons of the pagesUnsaved / pagesLocked banners)  (assumed)
-//   inspectMenu {id: "sign"} items gain "checked"; its non-separator items are the signatures (labels) then "Add signature image..." and "Manage signatures..."
+//   inspectMenu {id: "sign"} items gain "checked"; its non-separator items are the signatures (labels) then "Create a signature...", "Add signature image..." and "Manage signatures..."
 //   Prompt kinds: signatureNameInvalid, signatureDelete, signatureRename (the text box), sessionMissing, signedPages, pagesConflict, insertPasswordProtected,
 //   insertAnnotated, insertCheckFailed, plus the existing openFile / saveFile / saveAttachment / flattenWarning / confirmClose.
 //   Recycling goes to a RecordingRecycleBin that moves the file to a folder of the test mode (never the user's real Recycle Bin).

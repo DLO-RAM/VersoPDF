@@ -381,7 +381,7 @@ public class PagesAvailabilityE2ETests
         var page = env.Page;
         var prompts = (await env.App.GetStateAsync()).GetProperty("prompts").GetArrayLength();
 
-        await page.Locator("#editorFreeTextButton").ClickAsync(new() { Force = true, Timeout = 10_000 });
+        await Ribbon.PressAsync(env.App, "text");
         await page.WaitForTimeoutAsync(500);
         Assert.Equal(0, await env.Panel.EditorModeAsync());                                       // the tool did not start
         await env.Panel.FocusFieldAndTypeAsync("X");
@@ -394,15 +394,15 @@ public class PagesAvailabilityE2ETests
         var s = await env.App.GetStateAsync();
         Assert.Equal(prompts, s.GetProperty("prompts").GetArrayLength());                         // refused without any box
         Assert.Equal("pagesUnsaved", S9.Banner(s));
-        Assert.False(s.GetProperty("toolbar").EnumerateArray().Single(i => i.GetProperty("id").GetString() == "sign").GetProperty("enabled").GetBoolean());
+        Assert.False(s.GetProperty("ribbon").GetProperty("items").EnumerateArray().Single(i => i.GetProperty("id").GetString() == "sign").GetProperty("enabled").GetBoolean());
 
         var reloads = await env.ReloadsAsync();
         await env.App.CommandAsync("save");                                                       // Ctrl+S saves the pages and reloads the tab
         await Edit.WaitSavedAsync(env.App);
         await env.Panel.WaitReloadedAsync(env.App, 0, reloads);
         s = await env.App.GetStateAsync();
-        Assert.True(s.GetProperty("toolbar").EnumerateArray().Single(i => i.GetProperty("id").GetString() == "sign").GetProperty("enabled").GetBoolean());
-        await env.Page.Locator("#editorFreeTextButton").ClickAsync(new() { Force = true, Timeout = 10_000 });
+        Assert.True(s.GetProperty("ribbon").GetProperty("items").EnumerateArray().Single(i => i.GetProperty("id").GetString() == "sign").GetProperty("enabled").GetBoolean());
+        await Ribbon.PressAsync(env.App, "text");
         await env.Page.WaitForTimeoutAsync(500);
         Assert.Equal(3, await env.Panel.EditorModeAsync());                                       // FreeText tool is on again
     }
@@ -505,14 +505,14 @@ public class PagesInsertExportE2ETests
         }
         Assert.Equal(3, shown);                                                                  // the first inserted page is shown
         // F21: with an unsaved insertion the annotation tools, the form fields and the Sign button are unavailable
-        await env.Page.Locator("#editorFreeTextButton").ClickAsync(new() { Force = true, Timeout = 10_000 });
+        await Ribbon.PressAsync(env.App, "text");
         await env.Page.WaitForTimeoutAsync(500);
         Assert.Equal(0, await env.Panel.EditorModeAsync());
         await env.Panel.FocusFieldAndTypeAsync("X");
         Assert.Equal("Alice", await env.Panel.FieldValueAsync());
         s = await env.App.GetStateAsync();
         Assert.Equal("pagesUnsaved", S9.Banner(s));
-        Assert.False(s.GetProperty("toolbar").EnumerateArray().Single(i => i.GetProperty("id").GetString() == "sign").GetProperty("enabled").GetBoolean());
+        Assert.False(s.GetProperty("ribbon").GetProperty("items").EnumerateArray().Single(i => i.GetProperty("id").GetString() == "sign").GetProperty("enabled").GetBoolean());
 
         await env.App.CommandAsync("save");                                                      // the page already shows the saved content: the tab need not reload
         await Edit.WaitSavedAsync(env.App);
@@ -524,10 +524,10 @@ public class PagesInsertExportE2ETests
         Assert.Contains(after.Fields, f => f is { Name: "name+1", Value: "Zed" });
         Assert.Contains(after.Fields, f => f.Name == "other");
         Assert.Equal(0, after.CheckExitCode);
-        await env.Page.Locator("#editorFreeTextButton").ClickAsync(new() { Force = true, Timeout = 10_000 });   // saved: the tool works again
+        await Ribbon.PressAsync(env.App, "text");   // saved: the tool works again
         await env.Page.WaitForTimeoutAsync(500);
         Assert.Equal(3, await env.Panel.EditorModeAsync());
-        await env.Page.Locator("#editorFreeTextButton").ClickAsync(new() { Force = true, Timeout = 10_000 });
+        await Ribbon.PressAsync(env.App, "text");
         await env.Page.WaitForTimeoutAsync(300);
 
         // refusals: nothing changes

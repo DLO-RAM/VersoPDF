@@ -44,18 +44,29 @@ public sealed partial class QpdfRunner(string exe, TimeSpan timeout, long memory
     // Test seams: called with the process handle right after qpdf is created; a handle put in place of the job at creation.
     internal Action<SafeProcessHandle>? AfterStartForTests { get; init; }
     internal SafeHandle? JobAtCreationForTests { get; init; }
+    // Called with each argument list and working folder, before qpdf is created.
+    internal Action<IReadOnlyList<string>, string>? ArgumentsForTests { get; init; }
 
     // stdoutLimit: larger for qpdf --json (FlattenVerifier caps it at 16 MiB).
-    public async Task<QpdfResult> RunAsync(IReadOnlyList<string> args, string workingDirectory, CancellationToken cancellation, int stdoutLimit = MaxOutputBytes)
+    public Task<QpdfResult> RunAsync(IReadOnlyList<string> args, string workingDirectory, CancellationToken cancellation, int stdoutLimit = MaxOutputBytes) =>
+        RunAsync(args, null, workingDirectory, stdoutLimit, cancellation);
+
+    // input: what qpdf reads on its standard input, for arguments that must not appear in a command line (@-, F26); at most
+    // QpdfProcess.MaxInputBytes.
+    public Task<QpdfResult> RunWithInputAsync(IReadOnlyList<string> args, byte[] input, string workingDirectory, CancellationToken cancellation) =>
+        RunAsync(args, input, workingDirectory, MaxOutputBytes, cancellation);
+
+    async Task<QpdfResult> RunAsync(IReadOnlyList<string> args, byte[]? input, string workingDirectory, int stdoutLimit, CancellationToken cancellation)
     {
         ArgumentNullException.ThrowIfNull(args);
+        ArgumentsForTests?.Invoke(args, workingDirectory);
         if (!File.Exists(exe)) return new(QpdfOutcome.NotFound, -1, "", "", false);
         using var job = CreateJob(memoryLimitBytes);
         QpdfProcess process;
         try
         {
             // Created inside the job (qpdf starts no child, and the job refuses any); if it cannot be, qpdf never runs: fail closed.
-            process = QpdfProcess.Start(Path.GetFullPath(exe), args, workingDirectory, JobAtCreationForTests ?? job);
+            process = QpdfProcess.Start(Path.GetFullPath(exe), args, workingDirectory, JobAtCreationForTests ?? job, input);
         }
         catch (Win32Exception ex)
         {

@@ -9,8 +9,6 @@ namespace VersoPdf.E2E;
 // F18 "Graphite". Test-mode contract (control pipe):
 //   command snapshot {path}   : the form's client area drawn with DrawToBitmap, PNG written at `path` (chosen by the test)
 //   getState.tabs[i].webViewBackground : "#rrggbb" (WebView2.DefaultBackgroundColor)
-//   getState.toolbar          : [{id, text, enabled}] in this order: file, open, save, saveAs, sign, flatten, tools
-//                               (the existing buttons stay; the mockup's removal of Open/Save/Save As is not applied)
 // Token values are those of Theme/Graphite.cs (F18), FieldBorder = #6b6f78. Pixels are compared with a small tolerance.
 internal static class Graphite
 {
@@ -138,7 +136,7 @@ public class ThemeTests
     }
 
     [Trait("Req", "F18")]
-    [Fact(Timeout = 180_000)] // E-F18-02 (toolbar, tab strip, tabs)
+    [Fact(Timeout = 180_000)] // E-F18-02 (bar, tab strip, tabs): the bar is the ribbon (F29), whose Sign button has no accent block
     public async Task E_F18_02_toolbar_sign_button_tab_strip_and_tabs_use_the_tokens()
     {
         using var files = new TempFiles();
@@ -146,17 +144,17 @@ public class ThemeTests
         Assert.True(app.StartClient(files.Pdf("b.pdf")).WaitForExit(10_000));
         await app.WaitForTabAsync("Ready", 2);
         await Task.Delay(500, TestContext.Current.CancellationToken);
+        var bar = (await app.GetStateAsync()).GetProperty("ribbon").GetProperty("height").GetInt32();
         using var shot = await Shots.SnapshotAsync(app, files.Dir);
 
-        Graphite.AssertNear(Graphite.Bar, shot.GetPixel(shot.Width - 30, 10), "toolbar background right of the buttons", 3);
+        Graphite.AssertNear(Graphite.Bar, shot.GetPixel(shot.Width / 2, 2), "bar background", 3);
 
-        // Sign: a tall block of the accent colour in the toolbar; the active tab's line is a thin run of the same colour below it.
-        var runs = Shots.Runs(shot, Graphite.Accent, 6, 20, 120);
-        Assert.Contains(runs, r => r.To - r.From + 1 >= 10);
-        var line = Assert.Single(runs, r => r.To - r.From + 1 <= 6);
+        // The active tab's line: a thin run of the accent colour under the bar (the ribbon's own tab has one too, above).
+        var runs = Shots.Runs(shot, Graphite.Accent, 6, 20, bar + 120);
+        var line = Assert.Single(runs, r => r.From >= bar && r.To - r.From + 1 <= 6);
 
         // Active tab: rows holding a wide span of the active-tab colour (the text of Sign has the same colour but is narrow).
-        var body = Shots.Runs(shot, Graphite.TabActive, 2, 70, 120).Where(r => r.From >= line.From).ToList();
+        var body = Shots.Runs(shot, Graphite.TabActive, 2, 70, bar + 120).Where(r => r.From >= line.From).ToList();
         Assert.NotEmpty(body);
         var (first, last) = (body[0].From, body[0].To);
         var middle = (first + last) / 2;
@@ -230,7 +228,7 @@ public class ThemeTests
             }
             return null;
         }";
-        Assert.Equal(Graphite.Hex(Graphite.PdfBar), await page.EvaluateAsync<string>(Background, "#toolbarContainer"));
+        Assert.Equal("hidden", await page.EvaluateAsync<string>("() => getComputedStyle(document.getElementById('toolbarContainer')).visibility")); // the ribbon in its place (F29)
         Assert.Equal(Graphite.Hex(Graphite.Canvas), await page.EvaluateAsync<string>(Background, "#viewerContainer"));
 
         await page.EvaluateAsync("() => document.getElementById('viewsManagerToggleButton').click()");
@@ -239,9 +237,6 @@ public class ThemeTests
         await page.EvaluateAsync("() => document.getElementById('viewFindButton').click()");
         await page.WaitForTimeoutAsync(300);
         Assert.Equal(Graphite.Hex(Graphite.PdfBar), await page.EvaluateAsync<string>(Background, "#findbar"));
-        await page.EvaluateAsync("() => document.getElementById('secondaryToolbarToggleButton').click()");
-        await page.WaitForTimeoutAsync(300);
-        Assert.Equal(Graphite.Hex(Graphite.MenuSurface), await page.EvaluateAsync<string>(Background, "#secondaryToolbar"));
 
         Assert.Equal(Graphite.Hex(Graphite.Field), await page.EvaluateAsync<string>(Background, "#pageNumber"));
         var border = await page.EvaluateAsync<string>("() => { const c = getComputedStyle(document.getElementById('pageNumber')).borderTopColor.match(/\\d+/g).map(Number); return '#' + c.slice(0, 3).map(v => v.toString(16).padStart(2, '0')).join(''); }");
@@ -269,18 +264,6 @@ public class ThemeTests
         Assert.Equal(Graphite.Hex(Graphite.Canvas), s.GetProperty("tabs")[0].GetProperty("webViewBackground").GetString());
     }
 
-    [Trait("Req", "F18")]
-    [Fact(Timeout = 180_000)] // E-F18-05
-    public async Task E_F18_05_the_toolbar_keeps_its_buttons_in_this_order()
-    {
-        await using var app = await AppHost.LaunchAsync([]);
-        var s = await app.WaitForStateAsync(x => x.GetProperty("windowCount").GetInt32() == 1, "window");
-        var items = s.GetProperty("toolbar").EnumerateArray().ToList();
-        Assert.Equal(["file", "open", "save", "saveAs", "sign", "flatten", "tools"], items.Select(i => i.GetProperty("id").GetString()!).ToArray());
-        Assert.All(items, i => Assert.False(string.IsNullOrWhiteSpace(i.GetProperty("text").GetString())));
-        Assert.All(items, i => Assert.True(i.GetProperty("enabled").ValueKind is JsonValueKind.True or JsonValueKind.False));
-        Assert.True(items[0].GetProperty("enabled").GetBoolean());
-    }
 }
 
 // Canary (bridge.js internal no. 16): the overridden variables resolve in the page to the token values.
