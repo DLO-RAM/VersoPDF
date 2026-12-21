@@ -29,8 +29,6 @@ public sealed partial class MainForm : Form
     readonly SemaphoreSlim _openLock = new(1, 1);
     readonly SettingsStore _settings;
     readonly TabStrip _strip = new() { Dock = DockStyle.Top };
-    // Click-through: a click on an inactive window's toolbar acts at once (F18 feedback).
-    readonly ToolStrip _toolbar = new ClickThroughToolStrip { Dock = DockStyle.Top, GripStyle = ToolStripGripStyle.Hidden };
     readonly Panel _content = new() { Dock = DockStyle.Fill };
     readonly LinkLabel _emptyHint = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter };
     readonly RecentFiles _recent;
@@ -75,7 +73,7 @@ public sealed partial class MainForm : Form
                 : _logicalPlacement.Maximized ? FormWindowState.Maximized : FormWindowState.Normal;
         }
         AllowDrop = true;
-        // F18: Graphite surfaces; the toolbar and menus are drawn by GraphiteRenderer (ToolStripManager.Renderer).
+        // F18: Graphite surfaces; the menus are drawn by GraphiteRenderer (ToolStripManager.Renderer).
         if (Graphite.Applied)
         {
             BackColor = Graphite.Canvas;
@@ -86,7 +84,6 @@ public sealed partial class MainForm : Form
             _emptyHint.LinkColor = Graphite.Accent;
             _emptyHint.ActiveLinkColor = Graphite.Accent;
             _emptyHint.VisitedLinkColor = Graphite.Accent;
-            _toolbar.ForeColor = Graphite.BarText;
         }
         SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
         BuildLayout();
@@ -117,27 +114,21 @@ public sealed partial class MainForm : Form
 
     void BuildLayout()
     {
-        void Button(string id, string text, string tip, Action click)
-        {
-            var b = new ToolStripButton(text) { Name = id, ToolTipText = tip };
-            b.Click += (_, _) => click();
-            _toolbar.Items.Add(b);
-        }
-        _toolbar.Items.Add(BuildFileMenu());
-        Button("open", Strings.ToolbarOpen, Strings.ToolbarOpenTooltip, OpenWithDialog);
-        Button("save", Strings.ToolbarSave, Strings.ToolbarSaveTooltip, () => SaveActive(saveAs: false));
-        Button("saveAs", Strings.ToolbarSaveAs, Strings.ToolbarSaveAsTooltip, () => SaveActive(saveAs: true));
-        BuildToolButtons();
+        BuildSignMenu();
         _emptyHint.Text = Strings.EmptyWindowHint;
         _emptyHint.LinkClicked += (_, _) => OpenWithDialog();
         _content.Controls.Add(_emptyHint);
+        BuildRibbon(); // F29: the only bar
         Controls.Add(_content);
+        Controls.Add(_status);
         Controls.Add(_strip);
-        Controls.Add(_toolbar);
+        Controls.Add(_ribbon);
         _strip.TabSelected += (_, i) => ActivateTab(i);
         _strip.TabCloseRequested += (_, i) => CloseTab(i);
-        // Drops on the toolbar, tab strip and empty window; on a document: DocumentTab.FilesDropped (its panels) and PageFilesDropped (F12).
-        foreach (var c in new Control[] { this, _content, _emptyHint, _strip, _toolbar }) FileDrops.Accept(c, OpenDropped);
+        // Drops on the bar, tab strip and empty window; on a document: DocumentTab.FilesDropped (its panels) and PageFilesDropped (F12).
+        foreach (var c in new Control[] { this, _content, _emptyHint, _strip }) FileDrops.Accept(c, OpenDropped);
+        FileDrops.AcceptTree(_ribbon, OpenDropped);
+        FileDrops.AcceptTree(_status, OpenDropped);
     }
 
     // Outside the OLE callback and the WebView2 event: an error box must not run inside the drop.
@@ -199,7 +190,6 @@ public sealed partial class MainForm : Form
             var failed = NativeWindows.UseDarkTitleBar(Handle, Graphite.ToColorRef(Graphite.Title), Graphite.ToColorRef(Graphite.TitleText), Graphite.ToColorRef(Graphite.Separator));
             if (failed.Count > 0) Log.Write("title bar colours not set: " + string.Join(", ", failed));
         }
-        UpdateToolbarIcons();
     }
 
     // Windows high contrast turned on or off while running: the theme follows at the next start (F18).
@@ -209,39 +199,6 @@ public sealed partial class MainForm : Form
             && Graphite.ShouldApply(SystemInformation.HighContrast) != Graphite.Applied)
             Log.Write("high contrast changed: the theme follows at the next start");
     }
-
-    // Sign and Flatten icons at the device size (sharp at every DPI); redrawn when the window moves to another DPI.
-    protected override void OnDpiChanged(DpiChangedEventArgs e)
-    {
-        base.OnDpiChanged(e);
-        UpdateToolbarIcons();
-    }
-
-    // Windows 11 menus (F18): every drop-down of the toolbar, when the theme applies.
-    static void StyleMenus(params ToolStripDropDownItem[] items)
-    {
-        if (!Graphite.Applied) return;
-        foreach (var item in items)
-            if (item.DropDown is ToolStripDropDownMenu menu) GraphiteRenderer.StyleDropDown(menu);
-    }
-
-    void UpdateToolbarIcons()
-    {
-        var size = LogicalToDeviceUnits(16);
-        foreach (var (item, icon) in new (ToolStripItem?, Func<int, Color, Bitmap>)[] { (_signButton, ToolbarIcons.Sign), (_flattenButton, ToolbarIcons.Flatten) })
-        {
-            if (item is null) continue;
-            var old = item.Image;
-            item.ImageScaling = ToolStripItemImageScaling.None;
-            var color = item.Name == GraphiteRenderer.PrimaryItemName ? Graphite.AccentText : Graphite.BarText;
-            item.Image = icon(size, Graphite.Pick(color, SystemColors.ControlText));
-            old?.Dispose();
-        }
-    }
-
-    // Test mode (F18): the toolbar items, in order (separators left out).
-    public IReadOnlyList<ToolbarItemState> ToolbarState() =>
-        [.. _toolbar.Items.Cast<ToolStripItem>().Where(i => i is not ToolStripSeparator).Select(i => new ToolbarItemState(i.Name ?? "", i.Text ?? "", i.Enabled))];
 
     protected override void OnLoad(EventArgs e)
     {
@@ -300,7 +257,11 @@ public sealed partial class MainForm : Form
         await _openLock.WaitAsync().ConfigureAwait(true);
         try
         {
-            foreach (var f in files) if (!IsDisposed && !_closing) await OpenOneAsync(f).ConfigureAwait(true);
+            foreach (var f in files)
+            {
+                if (IsDisposed || _closing) break;
+                await OpenPathAsync(f).ConfigureAwait(true);
+            }
         }
         finally
         {
@@ -379,6 +340,12 @@ public sealed partial class MainForm : Form
         tab.PageFilesDropped += (_, drop) => OpenPageDrop(tab, drop);
         AttachTools(tab);
         AttachPages(tab);
+        AttachTextEdit(tab);
+        AttachCombine(tab);
+        AttachPassword(tab);
+        AttachOcr(tab);
+        AttachRedact(tab);
+        AttachRibbon(tab);
         return tab;
     }
 
@@ -435,7 +402,7 @@ public sealed partial class MainForm : Form
         string? path;
         try
         {
-            var request = await WithExistingFolderAsync(FileDialogs.Open(_active >= 0 ? _tabs[_active].Path : null)).ConfigureAwait(true);
+            var request = await WithExistingFolderAsync(FileDialogs.Open(_active >= 0 ? _tabs[_active].Path : null) with { Html = true }).ConfigureAwait(true);
             path = _options.Prompt.AskOpenFile(this, request);
         }
         finally
@@ -517,6 +484,8 @@ public sealed partial class MainForm : Form
             int requested;
             do
             {
+                if (!StopOcrToClose([tab])) return false;
+                if (!ConfirmMarksLost([tab])) return false;
                 await WaitForOperationsAsync(tab).ConfigureAwait(true);
                 if (!_tabs.Contains(tab)) return true;
                 requested = tab.OperationsRequested;
@@ -563,7 +532,7 @@ public sealed partial class MainForm : Form
     {
         var index = _tabs.IndexOf(tab);
         if (index < 0) return;
-        if (rememberClosed) _closedTabs.Push(tab.Path);
+        if (rememberClosed) _closedTabs.Push(tab.PreviewOf ?? tab.Path); // F31: a preview comes back from its web page
         var wasActive = index == _active || _active < 0;
         _tabs.RemoveAt(index);
         _networkDropNotices.Remove(tab);
@@ -593,7 +562,7 @@ public sealed partial class MainForm : Form
         if (_active >= 0)
         {
             var tab = _tabs[_active];
-            Ui.Run(() => SaveTabAsync(tab, saveAs));
+            if (ConfirmMarksStay(tab)) Ui.Run(() => SaveTabAsync(tab, saveAs));
         }
     }
 
@@ -614,6 +583,8 @@ public sealed partial class MainForm : Form
 
     async Task<bool> QueuedSaveAsync(DocumentTab tab, bool saveAs)
     {
+        // F24: a text being edited is part of what the user sees: applied first, or the save stops and the banner says why.
+        if (tab.TextEditing && !await tab.CommitTextAsync().ConfigureAwait(true)) return false;
         while (tab.CurrentSave is { } running)
         {
             var saved = await running.ConfigureAwait(true);
@@ -646,6 +617,9 @@ public sealed partial class MainForm : Form
             SaveError(WriteOutcome.Failed, Strings.SaveTimeout);
             return false;
         }
+        // F5: an attachment opened from a mail is never saved in the mail client's temporary folder without asking.
+        saveAs |= MailAttachments.IsTemporaryCopy(tab.Path);
+        saveAs |= tab.PreviewOf is not null; // F31: nothing of the user's holds a preview
         var target = tab.Path;
         var sameFile = true;
         if (saveAs)
@@ -792,15 +766,23 @@ public sealed partial class MainForm : Form
     // F13: the dialog starts in the document's folder, with its name ("<name> (flattened).pdf" for flatten).
     // SameFile: the tab's own file under any spelling (junction, 8.3 name, mapped drive), so that it gets the checks of a save in
     // place (external change, repaired file: F5, F21).
-    async Task<(string Path, bool SameFile)?> AskSaveTargetAsync(DocumentTab tab, bool flatten = false)
+    // copy: the dialog of another copy that leaves the tab as it is (F26), with the rules of flatten.
+    // redact: the dialog of the redacted copy (F28), with the same rules.
+    async Task<(string Path, bool SameFile)?> AskSaveTargetAsync(DocumentTab tab, bool flatten = false, FileDialogRequest? copy = null, bool redact = false)
     {
-        var request = await WithExistingFolderAsync(flatten ? FileDialogs.Flatten(tab.Path) : FileDialogs.SaveAs(tab.Path)).ConfigureAwait(true);
+        var shown = tab.PreviewOf ?? tab.Path; // F31: a preview is named after its web page, in its folder
+        var request = await WithExistingFolderAsync(copy ?? (redact ? FileDialogs.Redacted(shown) : flatten ? FileDialogs.Flatten(shown)
+            : tab.PreviewOf is { } html ? FileDialogs.HtmlToPdf(html) : FileDialogs.SaveAs(tab.Path))).ConfigureAwait(true);
         if (!IsOpen(tab) || _options.Prompt.AskSaveFile(this, request) is not { } chosen || PathOrNull(chosen) is not { } full) return null;
         var isTabFile = await TabFileTestAsync(full).ConfigureAwait(true);
         if (!IsOpen(tab)) return null;
-        var open = _tabs.FindIndex(t => (flatten || t != tab) && isTabFile(t));
+        var open = _tabs.FindIndex(t => (flatten || redact || copy is not null || t != tab) && isTabFile(t));
         if (open < 0) return (full, isTabFile(tab));
-        if (_tabs[open] == tab)
+        if (_tabs[open] == tab && redact)
+            RedactError("TargetIsSource", Strings.RedactTargetIsSource);
+        else if (_tabs[open] == tab && copy is not null)
+            PasswordError("TargetIsSource", Strings.PasswordTargetIsSource);
+        else if (_tabs[open] == tab)
             FlattenError("TargetIsSource", Strings.FlattenTargetIsSource);
         else
             _options.Prompt.ShowError(this, Strings.Format(Strings.SaveTargetOpen, Path.GetFileName(full)));
@@ -847,7 +829,7 @@ public sealed partial class MainForm : Form
         var name = _active >= 0 ? _tabs[_active].Title : null;
         var title = name is null ? Strings.AppTitle : Strings.Format(Strings.WindowTitleWithDocument, name, Strings.AppTitle);
         Text = title + (_options.TestMode?.TitleSuffix ?? string.Empty);
-        UpdateSignButton();
+        UpdateRibbon();
     }
 
     // Shortcuts (F2): handled immediately, executed later (the WebView2 accelerator callback must not block).
@@ -859,16 +841,21 @@ public sealed partial class MainForm : Form
             Keys.Control | Keys.S => () => SaveActive(saveAs: false),
             Keys.Control | Keys.Shift | Keys.S => () => SaveActive(saveAs: true),
             Keys.Control | Keys.W or Keys.Control | Keys.F4 => CloseActiveTab,
-            Keys.Control | Keys.Tab => NextTab,
-            Keys.Control | Keys.Shift | Keys.Tab => PreviousTab,
+            Keys.Control | Keys.Tab or Keys.Control | Keys.PageDown => NextTab,
+            Keys.Control | Keys.Shift | Keys.Tab or Keys.Control | Keys.PageUp => PreviousTab,
             Keys.Alt | Keys.F => ShowFileMenu,
             Keys.Control | Keys.Shift | Keys.T => ReopenClosedTab,
-            _ => null,
+            Keys.Control | Keys.E => ToggleTextEdit, // F24
+            Keys.F5 => ReloadActive, // F30: the file read again when it changed, never a reload of the page (S4)
+            _ => RibbonShortcut(keys), // F29
         };
         if (command is null) return false;
         BeginInvoke(command);
         return true;
     }
+
+    // Test mode: a shortcut pressed in a document. False when the window leaves it to the page.
+    public bool PressShortcut(Keys keys) => TryShortcut(keys);
 
     // Keys while a native control has the focus; inside a document they arrive through the WebView2 KeyDown (no double fire).
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData) =>
@@ -927,6 +914,7 @@ public sealed partial class MainForm : Form
     // Placement as it would be saved now. The hidden test window keeps a logical placement and never moves on screen.
     public SavedPlacement CurrentPlacement()
     {
+        if (_beforeFullScreen is { } before) return before.Placement; // closed during a presentation (F29)
         var screens = NativeWindows.Screens();
         if (HiddenTestWindow)
             return WindowPlacement.CaptureForSave(_logicalPlacement.Maximized ? WindowStateKind.Maximized : WindowStateKind.Normal,
@@ -1011,6 +999,8 @@ public sealed partial class MainForm : Form
         var close = false;
         try
         {
+            if (!StopOcrToClose(_tabs)) return;
+            if (!ConfirmMarksLost(_tabs)) return;
             // Repeated while operations are requested meanwhile, on any tab: see CloseConfirmation (F5).
             close = await CloseConfirmation.ConfirmAsync(new CloseWindow(this)).ConfigureAwait(true);
         }
@@ -1149,20 +1139,19 @@ public sealed partial class MainForm : Form
             ["dark"] = Graphite.Applied,
             ["themeCss"] = Graphite.Applied ? ThemeCss.Build() : "",
             ["markupSubtypes"] = MarkupScan.MarkupSubtypes, // the single list (F21)
+            ["editTextLabel"] = Strings.ToolbarEditText, // the page shows no text of its own (F24)
+            ["rotateRightLabel"] = Strings.PagesRotateRight, // F21: items added to pdf.js's "Manage" menu
+            ["rotateLeftLabel"] = Strings.PagesRotateLeft,
+            ["combineLabel"] = Strings.MenuCombine, // F25: an item added to pdf.js's "»" menu
+            ["passwordLabel"] = Strings.MenuPassword, // F26: an item added to pdf.js's "»" menu
+            ["ocrLabel"] = Strings.MenuOcr, // F27: an item added to pdf.js's "»" menu
+            ["redactLabel"] = Strings.MenuRedact, // F28: an item added to pdf.js's "»" menu
         });
-        return _bridgeScript + "(" + config + ");";
+        return _bridgeScript + "(" + config + ");" + RibbonScript();
     }
 
-    static string OpenErrorText(DocumentOpenException ex) => ex.Error switch
-    {
-        DocumentOpenError.NotFound => Strings.Format(Strings.ErrorNotFound, ex.FilePath),
-        DocumentOpenError.InvalidPath => Strings.Format(Strings.ErrorInvalidPath, ex.FilePath),
-        DocumentOpenError.AccessDenied => Strings.Format(Strings.ErrorAccessDenied, ex.FilePath),
-        DocumentOpenError.TooLarge => Strings.Format(Strings.ErrorTooLarge, ex.FilePath, DocumentRegistry.MaxDocumentBytes >> 20),
-        DocumentOpenError.NotAPdf => Strings.Format(Strings.ErrorNotAPdf, ex.FilePath),
-        DocumentOpenError.Busy => Strings.Format(Strings.ErrorBusy, ex.FilePath),
-        _ => Strings.Format(Strings.ErrorReadFailed, ex.FilePath),
-    };
+    // fromSession: a tab of the last session (F20).
+    static string OpenErrorText(DocumentOpenException ex, bool fromSession = false) => OpenErrorMessage.Text(ex.Error, ex.FilePath, fromSession);
 
     // No box after a yes to a shutdown query: it would hold the shutdown up (F20).
     void ShowError(string text)
@@ -1183,6 +1172,7 @@ public sealed partial class MainForm : Form
             SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
             _shutdownTimer?.Dispose();
             foreach (var t in _tabs) t.Dispose();
+            _signMenu.Dispose();
             _openLock.Dispose();
         }
         base.Dispose(disposing);

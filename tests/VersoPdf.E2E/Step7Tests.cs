@@ -479,7 +479,8 @@ public class CleanSaveTests
 // F15: File menu and recent files.
 public class FileMenuTests
 {
-    static readonly string[] Ids = ["open", "recent", "save", "saveAs", "flatten", "closeTab", "exit"];
+    // The ribbon's File menu (F29): the recent files are beside these, with "Clear".
+    static readonly string[] Ids = ["open", "reload", "save", "saveAs", "flatten", "print", "properties", "closeTab", "restoreSession", "register", "unregister", "about", "exit", "clearRecent"];
 
     static JsonElement Item(JsonElement state, string id) => state.GetProperty("fileMenu").EnumerateArray().First(i => i.GetProperty("id").GetString() == id);
 
@@ -491,9 +492,10 @@ public class FileMenuTests
         await using var app = await AppHost.LaunchAsync([]);
         var empty = await app.WaitForStateAsync(s => s.GetProperty("windowCount").GetInt32() == 1, "window");
         Assert.Equal(Ids, empty.GetProperty("fileMenu").EnumerateArray().Select(i => i.GetProperty("id").GetString()!).ToArray());
-        foreach (var id in new[] { "save", "saveAs", "flatten", "closeTab" }) Assert.False(Item(empty, id).GetProperty("enabled").GetBoolean(), id);
-        foreach (var id in new[] { "open", "recent", "exit" }) Assert.True(Item(empty, id).GetProperty("enabled").GetBoolean(), id);
+        foreach (var id in new[] { "reload", "save", "saveAs", "flatten", "print", "properties", "closeTab", "clearRecent" }) Assert.False(Item(empty, id).GetProperty("enabled").GetBoolean(), id);
+        foreach (var id in new[] { "open", "exit", "restoreSession", "register", "unregister", "about" }) Assert.True(Item(empty, id).GetProperty("enabled").GetBoolean(), id);
         Assert.Equal("Ctrl+O", S7.Str(Item(empty, "open"), "shortcut"));
+        Assert.Equal("F5", S7.Str(Item(empty, "reload"), "shortcut")); // F30
         Assert.Equal("Ctrl+S", S7.Str(Item(empty, "save"), "shortcut"));
         Assert.Equal("Ctrl+Shift+S", S7.Str(Item(empty, "saveAs"), "shortcut"));
         Assert.Equal("Ctrl+W", S7.Str(Item(empty, "closeTab"), "shortcut"));
@@ -502,8 +504,9 @@ public class FileMenuTests
 
         await app.AnswerNextPromptAsync(files.Pdf("a.pdf"));
         await app.CommandAsync("open");
-        var open = await app.WaitForTabAsync("Ready");
-        foreach (var id in Ids) Assert.True(Item(open, id).GetProperty("enabled").GetBoolean(), id);
+        var open = await app.WaitForStateAsync(s => S9.TabCount(s) == 1 && Item(s, "saveAs").GetProperty("enabled").GetBoolean(), "a document's commands");
+        foreach (var id in Ids.Except(["save"])) Assert.True(Item(open, id).GetProperty("enabled").GetBoolean(), id);
+        Assert.False(Item(open, "save").GetProperty("enabled").GetBoolean()); // nothing to save yet
     }
 
     [Trait("Req", "F15")]
@@ -520,6 +523,7 @@ public class FileMenuTests
         await app.CommandAsync("menu", new { id = "open" });
         await app.WaitForTabAsync("Ready", 2);
 
+        await app.WaitForStateAsync(s => Item(s, "saveAs").GetProperty("enabled").GetBoolean(), "a document's commands"); // once the page says what it shows (F29)
         await app.CommandAsync("menu", new { id = "saveAs" });
         Assert.Equal("b.pdf", S7.Str(S7.Prompts(await S7.WaitPromptsAsync(app, "saveFile", 1), "saveFile").Last(), "text"));
         await app.CommandAsync("menu", new { id = "flatten" });

@@ -29,17 +29,30 @@ public sealed class FlattenService(IQpdfRunner qpdf, string tempRoot, long maxOu
                 : PasswordState.Unknown;
             if (state == PasswordState.PasswordProtected) return (FlattenStatus.PasswordProtected, null, null);
             if (state == PasswordState.Unknown) return (FlattenStatus.Failed, null, $"requires-password {password.Outcome} {password.ExitCode}");
-            var before = await AnalyzeAsync(qpdf, inPdf, dir, remaining: false, cancellation).ConfigureAwait(true);
+            var (before, _) = await AnalyzeAsync(qpdf, inPdf, dir, remaining: false, cancellation).ConfigureAwait(true);
             var notice = (before.NeedAppearances ? Strings.FlattenFormsNotice + "\n\n" : "")
+                + (before.Comments > 0 ? Strings.Format(Strings.FlattenCommentsNotice, before.Comments) + "\n\n" : "")
                 + (!before.Possible ? Strings.FlattenPrecheckImpossible : before.Items.Count > 0 ? FlattenVerifier.FormatNotice(before.Items, before.More) : "");
-            if (notice.Length > 0 && !confirm(notice)) return (FlattenStatus.Cancelled, null, null);
+            if (notice.Length > 0 && !confirm(notice.TrimEnd())) return (FlattenStatus.Cancelled, null, null);
             var run = await qpdf.RunAsync(["--flatten-annotations=all", "--generate-appearances", inPdf, outPdf], dir, cancellation).ConfigureAwait(true);
             if (run.Outcome is not (QpdfOutcome.Success or QpdfOutcome.SuccessWithWarnings) || !File.Exists(outPdf))
                 return (FlattenStatus.Failed, null, $"{run.Outcome} {run.ExitCode} {run.Stderr.Replace(dir, "<tmp>", StringComparison.OrdinalIgnoreCase)}");
             var size = new FileInfo(outPdf).Length;
             if (size > maxOutputBytes) return (FlattenStatus.Failed, null, $"output too large: {size} bytes");
             // Safety net: every annotation still there (links, popups, form fields aside) beyond those announced is shown before writing.
-            var after = await AnalyzeAsync(qpdf, outPdf, dir, remaining: true, cancellation).ConfigureAwait(true);
+            var (after, json) = await AnalyzeAsync(qpdf, outPdf, dir, remaining: true, cancellation).ConfigureAwait(true);
+            if (after.Possible && HiddenComments.Update(new MemoryStream(json, writable: false)) is { } update)
+            {
+                string updatePath = Path.Combine(dir, "comments.json"), cleanPdf = Path.Combine(dir, "clean.pdf");
+                await File.WriteAllBytesAsync(updatePath, update, cancellation).ConfigureAwait(true);
+                var clean = await qpdf.RunAsync([outPdf, "--update-from-json=" + updatePath, cleanPdf], dir, cancellation).ConfigureAwait(true);
+                if (clean.Outcome is not (QpdfOutcome.Success or QpdfOutcome.SuccessWithWarnings) || !File.Exists(cleanPdf)) return (FlattenStatus.Failed, null, $"comments {clean.Outcome} {clean.ExitCode}");
+                outPdf = cleanPdf;
+                (after, json) = await AnalyzeAsync(qpdf, outPdf, dir, remaining: true, cancellation).ConfigureAwait(true);
+                // The comments are not left in the copy without a word: no copy rather than one that hides them.
+                if (!after.Possible || HiddenComments.Update(new MemoryStream(json, writable: false)) is not null) return (FlattenStatus.Failed, null, "comments left");
+            }
+            if (!after.Possible && before.Comments > 0) return (FlattenStatus.Failed, null, "comments not checked");
             if (!after.Possible && !confirm(Strings.FlattenPostcheckImpossible)
                 || after.Possible && (after.Items.Count > before.Items.Count || after.More) && !confirm(FlattenVerifier.FormatNotice(after.Items, after.More)))
                 return (FlattenStatus.Cancelled, null, null);
@@ -53,12 +66,13 @@ public sealed class FlattenService(IQpdfRunner qpdf, string tempRoot, long maxOu
         }
     }
 
-    static async Task<VerifierResult> AnalyzeAsync(IQpdfRunner qpdf, string pdf, string dir, bool remaining, CancellationToken cancellation)
+    // Json: what the result was read from (empty when it could not be).
+    static async Task<(VerifierResult Result, byte[] Json)> AnalyzeAsync(IQpdfRunner qpdf, string pdf, string dir, bool remaining, CancellationToken cancellation)
     {
         var r = await qpdf.RunAsync(["--json=2", "--json-key=pages", "--json-key=qpdf", "--json-key=acroform", "--json-stream-data=none", pdf],
             dir, cancellation, FlattenVerifier.MaxJsonBytes + 1).ConfigureAwait(false);
-        if (r.Outcome is not (QpdfOutcome.Success or QpdfOutcome.SuccessWithWarnings) || r.Truncated) return new VerifierResult(false, []);
-        return await Task.Run(() => FlattenVerifier.Analyze(new MemoryStream(r.StdoutBytes, writable: false), remaining), cancellation).ConfigureAwait(false);
+        if (r.Outcome is not (QpdfOutcome.Success or QpdfOutcome.SuccessWithWarnings) || r.Truncated) return (new VerifierResult(false, []), []);
+        return (await Task.Run(() => FlattenVerifier.Analyze(new MemoryStream(r.StdoutBytes, writable: false), remaining), cancellation).ConfigureAwait(false), r.StdoutBytes);
     }
 
     // Folders left by a crash are removed after 24 h (at startup and before each flatten).

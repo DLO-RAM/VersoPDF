@@ -38,7 +38,7 @@ public sealed partial class MainForm
             foreach (var open in plan.Opens.Where(o => o.Origin == SessionOrigin.Startup))
             {
                 if (IsDisposed || _closing) return;
-                await OpenOneAsync(open.Path).ConfigureAwait(true);
+                await OpenPathAsync(open.Path).ConfigureAwait(true); // a web page given at start too (F31)
             }
             if (_active < 0 && _tabs.Count > 0)
             {
@@ -95,7 +95,7 @@ public sealed partial class MainForm
             {
                 Log.Write($"session tab not loaded: {ex.Error} ({ex.InnerException?.GetType().Name})");
                 if (_tabs.Contains(tab)) RemoveTab(tab, rememberClosed: false);
-                ShowError(OpenErrorText(ex));
+                ShowError(OpenErrorText(ex, fromSession: true));
                 return;
             }
             if (IsDisposed || _closing || !_tabs.Contains(tab))
@@ -159,7 +159,7 @@ public sealed partial class MainForm
     void WriteCurrentSession()
     {
         if (!_restoreSession) return;
-        var session = Session.Capture([.. _tabs.Select(t => (t.Path, Session.Reopens(t.State == TabState.Failed, t.FailureReason)))], _active);
+        var session = Session.Capture([.. _tabs.Select(t => (t.Path, Session.Reopens(t.State == TabState.Failed, t.FailureReason) && t.PreviewOf is null))], _active); // F31: never a preview
         if (_writtenSession is { } written && written.Active == session.Active && written.Files.SequenceEqual(session.Files, StringComparer.Ordinal)) return;
         try
         {
@@ -172,11 +172,10 @@ public sealed partial class MainForm
         }
     }
 
-    // Tools > Reopen last session at startup. Turned off, the session is removed from settings.json at once.
+    // File > Reopen last session at startup. Turned off, the session is removed from settings.json at once.
     void SetRestoreSession(bool restore)
     {
         _restoreSession = restore;
-        if (_restoreSessionItem is not null) _restoreSessionItem.Checked = restore;
         try
         {
             _settings.SaveRestoreSession(restore);
@@ -195,15 +194,9 @@ public sealed partial class MainForm
         if (_closedTabs.Pop() is { } path) Ui.Run(() => OpenFilesAsync([path]));
     }
 
-    // Test mode: the Tools menu as it would open.
-    public IReadOnlyList<ToolsMenuItemState> ToolsMenuState() =>
-        _toolsMenu is null ? [] : [.. _toolsMenu.DropDownItems.OfType<ToolStripMenuItem>().Select(i => new ToolsMenuItemState(i.Name ?? "", i.Text ?? "", i.Checked, i.Enabled))];
+    // Test mode: the commands that were in the Tools menu (restoreSession, register, unregister, about), now in the File menu (F29).
+    public IReadOnlyList<ToolsMenuItemState> ToolsMenuState() => RibbonToolsState();
 
-    // Test mode: a click on a Tools item (restoreSession, register, unregister). False when absent or disabled.
-    public bool ClickToolsMenu(string id)
-    {
-        if (_toolsMenu?.DropDownItems[id] is not ToolStripMenuItem { Enabled: true } item) return false;
-        item.PerformClick();
-        return true;
-    }
+    // Test mode: a click on one of them. False when absent or disabled.
+    public bool ClickToolsMenu(string id) => ClickRibbonFileMenu(id);
 }

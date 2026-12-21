@@ -121,9 +121,23 @@ public sealed class SignatureStore(string directory, IRecycleBin? recycleBin = n
     }
 
     // Copies a valid image into the folder under a free name; the source is only read. Null: not a valid image.
-    public SignatureImage? Import(string source)
+    public SignatureImage? Import(string source) =>
+        Read(source) is { } data ? Write(data.Bytes, Path.GetFileNameWithoutExtension(source), Path.GetExtension(source)) : null;
+
+    // F32: a PNG made in the application, under its name, or "name (2)" and so on when taken (never over a file). Null: not a PNG,
+    // too large, a name Windows refuses (SignatureNames.ValidateNew), or not written.
+    public SignatureImage? Save(byte[] png, string name)
     {
-        if (Read(source) is not { } data) return null;
+        ArgumentNullException.ThrowIfNull(png);
+        ArgumentNullException.ThrowIfNull(name);
+        if (png is not [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, ..] || png.Length > MaxBytes) return null;
+        if (SignatureNames.ValidateNew(name, Directory) != SignatureNameCheck.Ok) return null;
+        return Write(png, name, ".png");
+    }
+
+    // The bytes under the first free name stem.ext, stem (2).ext...; no partial file left behind.
+    SignatureImage? Write(byte[] bytes, string stem, string ext)
+    {
         try
         {
             System.IO.Directory.CreateDirectory(Directory);
@@ -132,8 +146,6 @@ public sealed class SignatureStore(string directory, IRecycleBin? recycleBin = n
         {
             return null;
         }
-        var stem = Path.GetFileNameWithoutExtension(source);
-        var ext = Path.GetExtension(source);
         for (var i = 1; i < 1000; i++)
         {
             var target = Path.Combine(Directory, i == 1 ? stem + ext : $"{stem} ({i}){ext}");
@@ -149,7 +161,7 @@ public sealed class SignatureStore(string directory, IRecycleBin? recycleBin = n
             } // FILE_EXISTS: next name
             try
             {
-                using (fs) fs.Write(data.Bytes);
+                using (fs) fs.Write(bytes);
             }
             catch (IOException)
             {

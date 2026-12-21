@@ -14,8 +14,8 @@ public sealed partial class MainForm
     SignatureStore? _signatureStore;
     FlattenService? _flattenService;
     IReadOnlyList<SignatureImage> _signatureList = [];
-    ToolStripItem? _signButton;
-    ToolStripItem? _flattenButton;
+    // F19: the menu of the ribbon's Sign button (F29), drawn as the other menus (F18).
+    readonly ToolStripDropDownMenu _signMenu = new();
 
     // Production: signatures under Product.RoamingDataDir; test mode: inside its data root.
     SignatureStore Signatures => _signatureStore ??= _options.TestMode is null
@@ -52,46 +52,20 @@ public sealed partial class MainForm
     {
         _signatureList = await Task.Run(Signatures.List).ConfigureAwait(true);
         _savedDefaultSignature = _settings.LoadDefaultSignature();
-        UpdateSignButton();
     }
 
     // F19: the default signature as saved in settings.json (read with the list).
     string? _savedDefaultSignature;
 
-    ToolStripMenuItem? _restoreSessionItem;
-
-    void BuildToolButtons()
+    void BuildSignMenu()
     {
-        var sign = new ToolStripSplitButton(Strings.ToolbarSign) { Name = GraphiteRenderer.PrimaryItemName, ToolTipText = Strings.ToolbarSignTooltip };
-        _signButton = sign;
-        sign.ButtonClick += (_, _) => Ui.Run(SignButtonAsync);
-        sign.DropDownOpening += (_, _) =>
-        {
-            FillSignMenu();
-            Ui.Run(RefreshSignaturesAsync);
-        };
-        sign.DropDownItems.Add(Strings.SignatureAdd); // replaced when opened; makes the arrow usable
-        var flatten = new ToolStripButton(Strings.ToolbarFlatten) { Name = "flatten", ToolTipText = Strings.ToolbarFlattenTooltip };
-        _flattenButton = flatten;
-        flatten.Click += (_, _) => FlattenActive();
-        var tools = new ToolStripDropDownButton(Strings.ToolbarTools) { Name = "tools" };
-        // F20: first item, checked by default.
-        _restoreSessionItem = new ToolStripMenuItem(Strings.MenuRestoreSession) { Name = RestoreSessionId, Checked = _restoreSession };
-        _restoreSessionItem.Click += (_, _) => SetRestoreSession(!_restoreSession);
-        tools.DropDownItems.Add(_restoreSessionItem);
-        tools.DropDownItems.Add(new ToolStripSeparator());
-        tools.DropDownItems.Add(new ToolStripMenuItem(Strings.RegisterAsReader, null, (_, _) => RegisterAssociations(register: true)) { Name = "register" });
-        tools.DropDownItems.Add(new ToolStripMenuItem(Strings.UnregisterAsReader, null, (_, _) => RegisterAssociations(register: false)) { Name = "unregister" });
-        tools.DropDownItems.Add(new ToolStripSeparator());
-        tools.DropDownItems.Add(new ToolStripMenuItem(Strings.MenuAbout, null, (_, _) => ShowAbout()) { Name = AboutId });
-        _toolsMenu = tools;
-        _toolbar.Items.AddRange([sign, flatten, tools]);
-        StyleMenus(sign, tools);
+        if (Graphite.Applied) GraphiteRenderer.StyleDropDown(_signMenu);
         Ui.Run(RefreshSignaturesAsync);
         _ = Task.Run(() => FlattenService.DeleteOldFolders(TempRoot));
     }
 
-    ToolStripDropDownButton? _toolsMenu;
+    // Sign is unavailable while page changes are not saved (the page also holds its annotation tools back).
+    bool SignBlocked => _active >= 0 && (_tabs[_active].PagesChangesUnsaved || _tabs[_active].PagesBusy);
 
     const string AboutId = "about";
 
@@ -103,24 +77,23 @@ public sealed partial class MainForm
     async Task SignButtonAsync()
     {
         await RefreshSignaturesAsync().ConfigureAwait(true);
-        if (_signButton is not ToolStripSplitButton sign || !sign.Enabled) return;
+        if (SignBlocked) return;
         if (SignatureMenu.EffectiveDefault(_signatureList, _savedDefaultSignature) is { } image)
             InsertSignature(image.Id);
         else if (_signatureList.Count == 0)
-            _options.Prompt.ShowInfo(this, "noSignatures", Strings.NoSignatures);
+            OfferToCreateSignature();
         else
         {
             SignMenuOpens++;
-            if (!HiddenTestWindow) sign.ShowDropDown(); // the hidden test window never shows a menu (like Alt+F)
+            ShowRibbonSignMenu(_ribbon, _ribbon.SignMenuAt);
         }
     }
 
-    // One item per signature (label; a click inserts that one), the effective default checked; then Add and Manage.
+    // One item per signature (label; a click inserts that one), the effective default checked; then Create (F32), Add and Manage.
     void FillSignMenu()
     {
-        if (_signButton is not ToolStripSplitButton sign) return;
-        var old = sign.DropDownItems.Cast<ToolStripItem>().ToList();
-        sign.DropDownItems.Clear();
+        var old = _signMenu.Items.Cast<ToolStripItem>().ToList();
+        _signMenu.Items.Clear();
         foreach (var item in old) item.Dispose();
         var effective = SignatureMenu.EffectiveDefault(_signatureList, _savedDefaultSignature);
         var canInsert = _active >= 0 && !_tabs[_active].PagesChangesUnsaved && !_tabs[_active].PagesBusy;
@@ -135,20 +108,21 @@ public sealed partial class MainForm
                 Enabled = canInsert,
             };
             item.Click += (_, _) => InsertSignature(s.Id);
-            sign.DropDownItems.Add(item);
+            _signMenu.Items.Add(item);
         }
-        if (_signatureList.Count > 0) sign.DropDownItems.Add(new ToolStripSeparator());
-        sign.DropDownItems.Add(new ToolStripMenuItem(Strings.SignatureAdd, null, (_, _) => AddSignature()) { Name = "add" });
-        sign.DropDownItems.Add(new ToolStripMenuItem(Strings.MenuManageSignatures, null, (_, _) => ManageSignatures()) { Name = "manage" });
+        if (_signatureList.Count > 0) _signMenu.Items.Add(new ToolStripSeparator());
+        _signMenu.Items.Add(new ToolStripMenuItem(Strings.SignatureCreate, null, (_, _) => CreateSignature()) { Name = "create" });
+        _signMenu.Items.Add(new ToolStripMenuItem(Strings.SignatureAdd, null, (_, _) => AddSignature()) { Name = "add" });
+        _signMenu.Items.Add(new ToolStripMenuItem(Strings.MenuManageSignatures, null, (_, _) => ManageSignatures()) { Name = "manage" });
     }
 
-    // Test mode: a click on an item of the Sign menu (signature:<i>, add, manage), the list read first. False when absent or disabled.
+    // Test mode: a click on an item of the Sign menu (signature:<i>, create, add, manage), the list read first. False when absent or disabled.
     public bool ClickSignMenu(string id)
     {
         _signatureList = Signatures.List();
         _savedDefaultSignature = _settings.LoadDefaultSignature();
         FillSignMenu();
-        if (_signButton is not ToolStripSplitButton sign || sign.DropDownItems[id] is not { Enabled: true } item) return false;
+        if (_signMenu.Items[id] is not { Enabled: true } item) return false;
         item.PerformClick();
         return true;
     }
@@ -156,18 +130,13 @@ public sealed partial class MainForm
     // Test mode: a click on the main part of Sign.
     public void ClickSignButton()
     {
-        if (_signButton is ToolStripSplitButton { Enabled: true }) Ui.Run(SignButtonAsync);
+        if (!SignBlocked) Ui.Run(SignButtonAsync);
     }
-
-    string SignTooltip() =>
-        SignatureMenu.EffectiveDefault(_signatureList, _savedDefaultSignature) is { } image
-            ? Strings.Format(Strings.ToolbarSignDefaultTooltip, DisplayText.Sanitize(image.Label))
-            : Strings.ToolbarSignTooltip;
 
     // F19: the "Manage signatures" dialog (IUserPrompt: the real dialog, or the test prompt).
     public void ManageSignatures()
     {
-        var manager = new SignatureManager(Signatures, _settings, _options.Prompt, AddSignature, OpenSignaturesFolder);
+        var manager = new SignatureManager(Signatures, _settings, _options.Prompt, AddSignature, OpenSignaturesFolder, CreateSignature);
         manager.Refresh();
         _options.Prompt.ManageSignatures(this, manager);
         Ui.Run(RefreshSignaturesAsync);
@@ -222,7 +191,7 @@ public sealed partial class MainForm
     {
         var list = Signatures.List();
         if (list.Count == 0)
-            _options.Prompt.ShowInfo(this, "noSignatures", Strings.NoSignatures);
+            OfferToCreateSignature();
         else if (index >= 0 && index < list.Count) InsertSignature(list[index].Id);
     }
 
@@ -240,7 +209,7 @@ public sealed partial class MainForm
         if (_active >= 0)
         {
             var tab = _tabs[_active];
-            Ui.Run(() => RunExclusiveAsync(tab, () => FlattenAsync(tab, openCopy: false)));
+            if (ConfirmMarksStay(tab)) Ui.Run(() => RunExclusiveAsync(tab, () => FlattenAsync(tab, openCopy: false)));
         }
     }
 
@@ -250,43 +219,7 @@ public sealed partial class MainForm
     async Task<bool> FlattenAsync(DocumentTab tab, bool openCopy)
     {
         if (await AskSaveTargetAsync(tab, flatten: true).ConfigureAwait(true) is not { Path: var target }) return false;
-        var order = await tab.RequestPageOrderAsync("flatten").ConfigureAwait(true);
-        if (!IsOpen(tab)) return false;
-        tab.ReleasePagesBusy(); // the tab is unchanged by flattening: the page is free once the list (or the answer) is here (F21)
-        byte[] bytes;
-        if (order.Pages is { } pages)
-        {
-            var reordered = await Pages.Reorder(tab.Base, pages).ConfigureAwait(true);
-            if (!IsOpen(tab)) return false;
-            if (reordered.Status == PagesStatus.Ok && reordered.Detail is { } warning) Log.Write("flatten pages: " + Log.ForLog(warning));
-            if (reordered.Status == PagesStatus.Ok && reordered.Repaired) tab.ShowRepairedNotice();
-            if (reordered.Status != PagesStatus.Ok || reordered.Bytes is null)
-            {
-                Log.Write($"flatten pages: {reordered.Status} {Log.ForLog(reordered.Detail ?? "")}");
-                FlattenError("Failed", Strings.FlattenFailed);
-                return false;
-            }
-            bytes = reordered.Bytes;
-        }
-        else if (order.Failure != "notAltered")
-        {
-            PageOrderError(tab, order.Failure, "flatten");
-            return false;
-        }
-        else
-        {
-            var data = await tab.RequestBytesAsync().ConfigureAwait(true);
-            if (!IsOpen(tab)) return false;
-            tab.CompleteSave(data, success: false, null); // the page keeps its changes as unsaved
-            if (data.Bytes is null)
-            {
-                Log.Write($"flatten not started: {data.Failure}");
-                // Closed, reloaded or busy (another request of the tab): not a failure to report.
-                if (data.Failure is not ("closed" or "reloaded" or "busy")) FlattenError("Failed", Strings.FlattenFailed);
-                return false;
-            }
-            bytes = data.Bytes;
-        }
+        if (await ShownBytesAsync(tab, "flatten", () => FlattenError("Failed", Strings.FlattenFailed)).ConfigureAwait(true) is not { Bytes: var bytes }) return false;
         FlattenService.DeleteOldFolders(TempRoot);
         _flattenService ??= new FlattenService(QpdfExe, TempRoot);
         var (status, flat, detail) = await _flattenService.RunAsync(bytes, text => IsOpen(tab) && _options.Prompt.ConfirmContinue(this, "flattenWarning", text)).ConfigureAwait(true);
@@ -305,6 +238,39 @@ public sealed partial class MainForm
         else if (openCopy)
             BeginInvoke(() => Ui.Run(() => OpenFilesAsync([target]))); // after this exclusive section: the new tab is another document
         return false;
+    }
+
+    // The document as shown, for a copy that leaves the tab as it is (flatten, F6; password, F26): the pages in their unsaved order written
+    // by qpdf from the base, else the page's bytes with its unsaved changes. Null: closed, or a failure said (failed).
+    async Task<(byte[] Bytes, int Pages)?> ShownBytesAsync(DocumentTab tab, string purpose, Action failed)
+    {
+        var order = await tab.RequestPageOrderAsync("flatten").ConfigureAwait(true);
+        if (!IsOpen(tab)) return null;
+        tab.ReleasePagesBusy(); // the tab is unchanged: the page is free once the list (or the answer) is here (F21)
+        if (order.Pages is { } pages)
+        {
+            var reordered = await Pages.Reorder(tab.Base, pages).ConfigureAwait(true);
+            if (!IsOpen(tab)) return null;
+            if (reordered.Status == PagesStatus.Ok && reordered.Detail is { } warning) Log.Write($"{purpose} pages: " + Log.ForLog(warning));
+            if (reordered.Status == PagesStatus.Ok && reordered.Repaired) tab.ShowRepairedNotice();
+            if (reordered.Status == PagesStatus.Ok && reordered.Bytes is { } bytes) return (bytes, pages.Length);
+            Log.Write($"{purpose} pages: {reordered.Status} {Log.ForLog(reordered.Detail ?? "")}");
+            failed();
+            return null;
+        }
+        if (order.Failure != "notAltered")
+        {
+            PageOrderError(tab, order.Failure, purpose);
+            return null;
+        }
+        var data = await tab.RequestBytesAsync().ConfigureAwait(true);
+        if (!IsOpen(tab)) return null;
+        tab.CompleteSave(data, success: false, null); // the page keeps its changes as unsaved
+        if (data.Bytes is { } shown) return (shown, tab.NumPages ?? 0);
+        Log.Write($"{purpose} not started: {data.Failure}");
+        // Closed, reloaded or busy (another request of the tab): not a failure to report.
+        if (data.Failure is not ("closed" or "reloaded" or "busy")) failed();
+        return null;
     }
 
     void FlattenError(string code, string text) => _options.Prompt.ShowInfo(this, "flattenError", text, code);

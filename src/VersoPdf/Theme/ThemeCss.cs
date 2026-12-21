@@ -80,9 +80,9 @@ public static class ThemeCss
 
     static string Css(Color color) => Graphite.ToCss(color);
 
-    // The menus of pdf.js in the style of the application's drop-downs (F18): "»" (#secondaryToolbar, a doorhanger whose
-    // arrow is hidden), the side panel's menus (.popupMenu) and the zoom list (#scaleSelect, a customizable select where Chromium
-    // supports it). Plain properties, not variables: pdf.js's menu variables are shared with other panels.
+    // The side panel's menus of pdf.js (.popupMenu) in the style of the application's drop-downs (F18). pdf.js's own bar, its "»"
+    // menu and its zoom list are hidden by the ribbon (F29). Plain properties, not variables: pdf.js's menu variables are shared
+    // with other panels.
     const string Shadow = "0 8px 24px rgb(0 0 0 / 0.45)";
 
     static readonly (string Selector, string[] Declarations)[] s_rules =
@@ -91,28 +91,14 @@ public static class ThemeCss
         (".editorParamsSlider", [$"accent-color: {Css(Graphite.Accent)}"]),
         // Keyboard focus on pdf.js's toolbar buttons, visible on the dark bar.
         (".toolbarButton:focus-visible", [$"outline: 2px solid {Css(Graphite.Accent)}", "outline-offset: -2px"]),
-        ("#secondaryToolbar", [$"background-color: {Css(Graphite.MenuSurface)}", $"border: 1px solid {Css(Graphite.MenuBorder)}", "border-radius: 8px", $"box-shadow: {Shadow}", "padding: 4px"]),
-        ("#secondaryToolbar::before, #secondaryToolbar::after", ["display: none"]),
-        ("#secondaryToolbar .menuContainer", ["padding: 0"]),
-        ("#secondaryToolbar .toolbarButton.labeled", ["min-height: 30px", "border-radius: 4px", "padding-inline-start: 12px"]),
-        // An active choice is shown by its amber icon and text, as a checked entry; the grey background is the hover alone.
-        ("#secondaryToolbar .toolbarButton.labeled.toggled:not(:hover, :focus-visible)", ["background-color: transparent"]),
-        ("#secondaryToolbar .horizontalToolbarSeparator", [$"border-top-color: {Css(Graphite.Hover)}", "margin: 4px 8px", "width: auto"]),
+        // F4: the box of a comment lies on the page, which stays light: without this its date and buttons take their light-theme colours.
+        (".commentPopup", ["color-scheme: dark"]),
+        // pdf.js tints the two comment boxes with the colour of the annotation, in their style attribute: yellow gives a dark olive.
+        (".commentPopup, #commentManagerDialog", [$"background-color: {Css(Graphite.MenuSurface)} !important", $"border-color: {Css(Graphite.MenuBorder)}"]),
+        ("#commentManagerTextInput", [$"background-color: {Css(Graphite.Field)}"]),
         (".popupMenu", [$"background: {Css(Graphite.MenuSurface)}", $"border: 1px solid {Css(Graphite.MenuBorder)}", "border-radius: 8px", $"box-shadow: {Shadow}", "padding: 4px"]),
         (".popupMenu > button", ["height: auto", "min-height: 30px", "border-radius: 4px"]),
         (".popupMenu > button:not(:disabled):hover", [$"background: {Css(Graphite.Hover)}"]),
-    ];
-
-    // Chromium's customizable select (appearance: base-select): the list drawn as a menu; pdf.js keeps drawing the button's arrow.
-    static readonly (string Selector, string[] Declarations)[] s_selectRules =
-    [
-        ("#scaleSelect, #scaleSelect::picker(select)", ["appearance: base-select"]),
-        ("#scaleSelect", ["align-items: center"]),
-        ("#scaleSelect::picker-icon", ["display: none"]),
-        ("#scaleSelect::picker(select)", [$"background: {Css(Graphite.MenuSurface)}", $"color: {Css(Graphite.Text)}", $"border: 1px solid {Css(Graphite.MenuBorder)}", "border-radius: 8px", $"box-shadow: {Shadow}", "padding: 4px"]),
-        ("#scaleSelect > option", ["background: transparent", "min-height: 30px", "padding-inline: 12px", "border-radius: 4px", "font: message-box", "font-size: 12px", "font-weight: normal"]),
-        ("#scaleSelect > option:is(:hover, :focus-visible)", [$"background: {Css(Graphite.Hover)}", "outline: none"]),
-        ("#scaleSelect > option::checkmark", [$"color: {Css(Graphite.Accent)}"]),
     ];
 
     // F23: the document scrollbar bridge.js shows in "page" scroll mode. Thumb as pdf.js's own scrollbar in the other
@@ -143,9 +129,6 @@ public static class ThemeCss
             Append(css, group.Key, group.Select(v => v.Name + ": " + Css(v.Value)));
         foreach (var (selector, declarations) in s_rules) Append(css, selector, declarations);
         foreach (var (selector, declarations) in s_documentScrollbarRules) Append(css, selector, declarations);
-        css.Append("@supports (appearance: base-select) {\n");
-        foreach (var (selector, declarations) in s_selectRules) Append(css, selector, declarations);
-        css.Append("}\n");
         css.Append("}\n");
         return css.ToString();
     }

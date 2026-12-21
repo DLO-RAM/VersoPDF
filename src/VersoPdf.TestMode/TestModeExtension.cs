@@ -131,6 +131,24 @@ public sealed class ScriptedPrompt : IUserPrompt
     // The typed text, or null for Cancel (no answer queued).
     public string? AskText(IWin32Window? owner, string kind, string title, string initial) => Answer(kind, initial) is var a && a != Cancel ? a : null;
 
+    // F25: the list as it opens, and the files to combine, both with | between paths; Cancel (or no answer) closes the dialog.
+    public IReadOnlyList<string>? AskCombine(IWin32Window? owner, IReadOnlyList<string> initial) =>
+        Answer("combineFiles", string.Join('|', initial)) is var a && a != Cancel ? a.Split('|') : null;
+
+    // F26: "<new>", or "<current>|<new>" for a protected document (nothing after | removes the password). The answer is never recorded.
+    public VersoPdf.Documents.PasswordChange? AskPassword(IWin32Window? owner, bool protectedNow)
+    {
+        var answer = Answer("password", protectedNow ? "protected" : "");
+        if (answer == Cancel) return null;
+        var split = answer.IndexOf('|', StringComparison.Ordinal);
+        var (current, fresh) = protectedNow ? (answer[..split], answer[(split + 1)..]) : (null, answer);
+        return new VersoPdf.Documents.PasswordChange(current, fresh.Length == 0 ? null : VersoPdf.Documents.PasswordWriter.Prepare(fresh));
+    }
+
+    // F28: "SaveCopy" or "AllPages".
+    public RedactChoice AskRedactedCopy(IWin32Window? owner, string text, bool allPages) =>
+        Enum.TryParse<RedactChoice>(Answer(allPages ? "redactedCopy" : "redactedCopyAll", text), out var c) ? c : RedactChoice.Cancel;
+
     // F22: records the text shown; an answer "copy" queued before presses Copy (the real clipboard code), then OK.
     public void ShowAbout(IWin32Window? owner, AboutInfo info)
     {
@@ -145,8 +163,27 @@ public sealed class ScriptedPrompt : IUserPrompt
         if (copy) AboutForm.CopyToClipboard(info.Text);
     }
 
-    // F19: the dialog driven by queued answers rename <i> | delete <i> | default <i> | close; nested questions (new
-    // name, confirmation) take the following answers. No answer left = close.
+    // F32: "type:<name>" or "type:<name>|<font>" (blue ink, the first font offered when none is given) or "draw" (two strokes, black
+    // ink, the default name); anything else = cancelled. Recorded as newSignature, the fonts offered as text, separated by "|".
+    public VersoPdf.Signatures.SignatureDraft? AskNewSignature(IWin32Window? owner, IReadOnlyList<string> fonts)
+    {
+        ArgumentNullException.ThrowIfNull(fonts);
+        var answer = Answer("newSignature", string.Join("|", fonts));
+        if (answer == "draw")
+        {
+            System.Drawing.PointF[] first = [new(30, 120), new(90, 60), new(150, 130), new(230, 70), new(330, 110)];
+            System.Drawing.PointF[] second = [new(360, 90), new(420, 120), new(480, 80)];
+            var png = VersoPdf.Signatures.SignatureDrawing.FromStrokes([first, second], VersoPdf.Signatures.SignatureDrawing.Black);
+            return png is null ? null : new(png, VersoPdf.Localization.Strings.SignatureDefaultName);
+        }
+        if (!answer.StartsWith("type:", StringComparison.Ordinal)) return null;
+        var parts = answer[5..].Split('|', 2);
+        var font = parts.Length == 2 ? parts[1] : fonts.FirstOrDefault() ?? "";
+        return VersoPdf.Signatures.SignatureDrawing.FromName(parts[0], font, VersoPdf.Signatures.SignatureDrawing.Blue) is { } typed ? new(typed, parts[0]) : null;
+    }
+
+    // F19: the dialog driven by queued answers rename <i> | delete <i> | default <i> | create (F32) | close; nested questions (new
+    // name, confirmation, the new signature) take the following answers. No answer left = close.
     public void ManageSignatures(IWin32Window? owner, VersoPdf.Signatures.SignatureManager manager)
     {
         ArgumentNullException.ThrowIfNull(manager);
@@ -169,6 +206,9 @@ public sealed class ScriptedPrompt : IUserPrompt
                     break;
                 case "default":
                     manager.SetDefault(id);
+                    break;
+                case "create":
+                    manager.Create();
                     break;
                 default:
                     return;

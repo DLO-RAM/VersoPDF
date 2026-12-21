@@ -37,6 +37,13 @@ public sealed class TabStrip : Control
         Invalidate();
     }
 
+    // Until its window exists, a control has the DPI of the first screen, not of the one it is on.
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        Height = LogicalToDeviceUnits(BarHeight);
+    }
+
     protected override void OnDpiChangedAfterParent(EventArgs e)
     {
         base.OnDpiChangedAfterParent(e);

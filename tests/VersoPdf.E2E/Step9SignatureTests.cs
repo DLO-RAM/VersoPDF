@@ -173,11 +173,12 @@ public class ManageSignaturesE2ETests
         await using var _a = app;
         var response = await app.CallAsync(JsonSerializer.Serialize(new { v = 1, cmd = "inspectMenu", id = "sign" }));
         var items = response.GetProperty("menu").GetProperty("items").EnumerateArray().Where(i => !i.GetProperty("separator").GetBoolean()).ToList();
-        Assert.Equal(5, items.Count);
+        Assert.Equal(6, items.Count);
         Assert.Equal(["a", "b", "c"], items.Take(3).Select(i => i.GetProperty("text").GetString()!).ToArray());
         Assert.Equal([true, false, false], items.Take(3).Select(i => i.GetProperty("checked").GetBoolean()).ToArray());   // the tick follows the default
-        Assert.Contains("signature image", items[3].GetProperty("text").GetString()!, StringComparison.OrdinalIgnoreCase);   // "Add a signature image…"
-        Assert.Contains("Manage signatures", items[4].GetProperty("text").GetString()!, StringComparison.Ordinal);
+        Assert.Contains("Create a signature", items[3].GetProperty("text").GetString()!, StringComparison.Ordinal);   // F32
+        Assert.Contains("signature image", items[4].GetProperty("text").GetString()!, StringComparison.OrdinalIgnoreCase);   // "Add a signature image…"
+        Assert.Contains("Manage signatures", items[5].GetProperty("text").GetString()!, StringComparison.Ordinal);
 
         await app.CommandAsync("signMenu", new { id = "signature:1" });             // b: inserted, the default does not change
         var page = await app.GetPageAsync();

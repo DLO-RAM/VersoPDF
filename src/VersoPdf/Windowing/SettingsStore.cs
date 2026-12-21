@@ -176,6 +176,13 @@ public sealed class SettingsStore(string path, bool background = false)
     public bool LoadRestoreSession() =>
         ReadRoot()?["restoreSession"] is not JsonValue v || v.GetValueKind() != JsonValueKind.False;
 
+    // F29
+    public VersoPdf.Ribbon.RibbonSize LoadRibbonSize() =>
+        ReadRoot()?["ribbonSize"] is JsonValue v && v.GetValueKind() == JsonValueKind.String && Enum.TryParse<VersoPdf.Ribbon.RibbonSize>(v.GetValue<string>(), out var size)
+            && Enum.IsDefined(size) ? size : VersoPdf.Ribbon.RibbonSize.Auto;
+
+    public void SaveRibbonSize(VersoPdf.Ribbon.RibbonSize size) => Update("ribbonSize", JsonValue.Create(size.ToString()));
+
     // Turning it off also removes the session: the list of open files does not stay on disk.
     public void SaveRestoreSession(bool restore)
     {

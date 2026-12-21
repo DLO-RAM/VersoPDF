@@ -6,7 +6,8 @@ using VersoPdf.Resilience;
 namespace VersoPdf.App;
 
 // F21: the page organiser of pdf.js, written by the host. The page gives the order (source pages); qpdf rewrites the
-// saved version (PageWriter). Saving, exporting the selection, inserting a PDF, undoing page changes, the signature warning.
+// saved version (PageWriter). Saving, exporting the selection, inserting a PDF, turning pages, undoing page changes, the signature
+// warning.
 public sealed partial class MainForm
 {
     PageWriter? _pageWriter;
@@ -20,21 +21,32 @@ public sealed partial class MainForm
         tab.FlattenRequested = () => Ui.Run(() => RunExclusiveAsync(tab, () => FlattenAsync(tab, openCopy: true)));
         tab.PagesGuard += (_, _) => AskSignedPages(tab);
         tab.InsertRequested += (_, after) => BeginInvoke(() => Ui.Run(() => RunExclusiveAsync(tab, () => InsertAsync(tab, after))));
-        tab.ExportRequested += (_, _) => BeginInvoke(() => Ui.Run(() => RunExclusiveAsync(tab, () => ExportAsync(tab))));
+        tab.RotateRequested += (_, turns) => BeginInvoke(() => Ui.Run(() => RunExclusiveAsync(tab, () => RotateAsync(tab, turns))));
+        tab.ExportRequested += (_, _) => BeginInvoke(() =>
+        {
+            if (ConfirmMarksStay(tab)) Ui.Run(() => RunExclusiveAsync(tab, () => ExportAsync(tab)));
+        });
     }
 
     // Registered as the tab's current save: Ctrl+S and closing wait for it (F5). Always "not a save". Not a tracked write: it
     // needs the UI thread to finish; its disk writes are tracked themselves, so the exit waits for those only (S6).
     // An operation of the tab from its request, like a save: a close waits for it even while it is queued (F5).
-    Task RunExclusiveAsync(DocumentTab tab, Func<Task<bool>> work)
+    // textFirst: a text being edited is part of what the user sees, as for a save (F24); false for the application of that text itself.
+    Task RunExclusiveAsync(DocumentTab tab, Func<Task<bool>> work, bool textFirst = true)
     {
-        var operation = QueuedExclusiveAsync(tab, work);
+        var operation = QueuedExclusiveAsync(tab, work, textFirst);
         tab.AddOperation(operation);
         return operation;
     }
 
-    async Task QueuedExclusiveAsync(DocumentTab tab, Func<Task<bool>> work)
+    async Task QueuedExclusiveAsync(DocumentTab tab, Func<Task<bool>> work, bool textFirst)
     {
+        if (textFirst && tab.TextEditing)
+        {
+            // Not applied: the operation stops and the banner says why. Applied: the page reloads with it, then the operation runs.
+            if (!await tab.CommitTextAsync().ConfigureAwait(true)) return;
+            if (tab.State == TabState.Loading) await tab.WaitReadyAsync(ReloadWaitTimeout).ConfigureAwait(true);
+        }
         while (tab.CurrentSave is { } running)
         {
             await running.ConfigureAwait(true);
@@ -120,8 +132,12 @@ public sealed partial class MainForm
             SaveError(WriteOutcome.Failed, failure == "timeout" ? Strings.SaveTimeout : Strings.Format(Strings.SaveErrorFailed, tab.Title));
         else if (purpose == "flatten")
             FlattenError("Failed", Strings.FlattenFailed);
+        else if (purpose == "password")
+            PasswordError("Failed", Strings.PasswordFailed);
         else if (purpose == "export")
             _options.Prompt.ShowError(this, Strings.ExportFailed);
+        else if (purpose == "rotate")
+            _options.Prompt.ShowInfo(this, "rotateFailed", Strings.Format(Strings.RotateFailed, tab.Title), failure);
         else
             _options.Prompt.ShowInfo(this, "insertFailed", Strings.Format(Strings.InsertFailed, tab.Title), failure);
     }
@@ -129,7 +145,7 @@ public sealed partial class MainForm
     // "Export selected…" (exportRequest): host dialog, then the selected source pages extracted by qpdf from the base. The tab is unchanged.
     async Task<bool> ExportAsync(DocumentTab tab)
     {
-        var request = await WithExistingFolderAsync(FileDialogs.ExportPages(tab.Path)).ConfigureAwait(true);
+        var request = await WithExistingFolderAsync(FileDialogs.ExportPages(tab.DialogPath)).ConfigureAwait(true);
         if (!IsOpen(tab) || _options.Prompt.AskSaveFile(this, request) is not { } chosen || PathOrNull(chosen) is not { } target) return false;
         var isTabFile = await TabFileTestAsync(target).ConfigureAwait(true);
         if (!IsOpen(tab)) return false;
@@ -176,6 +192,7 @@ public sealed partial class MainForm
             _options.Prompt.ShowInfo(this, "insertFailed", Strings.Format(Strings.InsertFailed, DisplayText.Sanitize(tab.Title)), "signed");
             return false;
         }
+        if (!ConfirmMarksDropped(tab)) return false;
         var request = await WithExistingFolderAsync(FileDialogs.Open(tab.Path)).ConfigureAwait(true);
         if (!IsOpen(tab) || _options.Prompt.AskOpenFile(this, request) is not { } path) return false;
         DocumentSnapshot other;
@@ -212,6 +229,7 @@ public sealed partial class MainForm
                     Log.Write("insert cancelled: changed after the order was taken");
                     return false;
                 }
+                DropMarks(tab);
                 tab.ReloadWith(bytes, after + 1);
                 if (result.Repaired) tab.ShowRepairedNotice();
                 return false;
@@ -222,6 +240,44 @@ public sealed partial class MainForm
                 _options.Prompt.ShowInfo(this, kind, text, code);
                 break;
         }
+        return false;
+    }
+
+    // "Rotate pages" (rotateRequest): the selected pages are turned by qpdf in the order shown. Like an insertion, the result is a
+    // working copy: nothing is written before a save, and "Undo page changes" gives the saved version back.
+    async Task<bool> RotateAsync(DocumentTab tab, int quarterTurns)
+    {
+        if (tab.Signed && !tab.SignedPagesAcknowledged)
+        {
+            Log.Write("rotate refused: signed document not acknowledged");
+            _options.Prompt.ShowInfo(this, "rotateFailed", Strings.Format(Strings.RotateFailed, DisplayText.Sanitize(tab.Title)), "signed");
+            return false;
+        }
+        if (!ConfirmMarksDropped(tab)) return false;
+        var order = await tab.RequestPageOrderAsync("rotate").ConfigureAwait(true);
+        if (!IsOpen(tab)) return false;
+        if (order.Pages is not { } pages || order.Turned.Length == 0)
+        {
+            PageOrderError(tab, order.Failure ?? "noSelection", "rotate");
+            return false;
+        }
+        var result = await Pages.Rotate(tab.Base, pages, order.Turned, quarterTurns).ConfigureAwait(true);
+        if (result.Detail is not null) Log.Write($"rotate: {result.Status} {Log.ForLog(result.Detail)}");
+        if (!IsOpen(tab)) return false;
+        if (result.Status != PagesStatus.Ok || result.Bytes is not { } bytes)
+        {
+            _options.Prompt.ShowInfo(this, "rotateFailed", Strings.Format(Strings.RotateFailed, DisplayText.Sanitize(tab.Title)), result.Status.ToString());
+            return false;
+        }
+        // A change reported after the order was taken would be lost by the reload (F21): asked first.
+        if (tab.ModifiedSinceOrder && !_options.Prompt.ConfirmDiscard(this, tab.Title))
+        {
+            Log.Write("rotate cancelled: changed after the order was taken");
+            return false;
+        }
+        DropMarks(tab);
+        tab.ReloadWith(bytes, order.Turned[0]);
+        if (result.Repaired) tab.ShowRepairedNotice();
         return false;
     }
 
@@ -271,12 +327,5 @@ public sealed partial class MainForm
         });
     }
 
-    // Sign is unavailable while page changes are not saved (the page also holds its annotation tools back).
-    void UpdateSignButton()
-    {
-        if (_signButton is null) return;
-        var blocked = _active >= 0 && (_tabs[_active].PagesChangesUnsaved || _tabs[_active].PagesBusy);
-        _signButton.Enabled = !blocked;
-        _signButton.ToolTipText = blocked ? Strings.ToolbarSignPagesTooltip : SignTooltip();
-    }
+
 }

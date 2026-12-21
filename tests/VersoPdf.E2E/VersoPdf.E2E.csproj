@@ -27,5 +27,7 @@
     <!-- the repository root (fixtures, artifacts), read by tests/Shared/Repo.cs -->
     <AssemblyMetadata Include="RepoRoot" Value="$(VersoRepoRoot)" />
     <Compile Include="..\Shared\Repo.cs" Link="Shared\Repo.cs" />
+    <Compile Include="..\Shared\Scans.cs" Link="Shared\Scans.cs" />
+    <Compile Include="..\Shared\Secrets.cs" Link="Shared\Secrets.cs" />
   </ItemGroup>
 </Project>

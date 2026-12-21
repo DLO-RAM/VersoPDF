@@ -270,7 +270,7 @@ public class DocumentScrollbarE2ETests
         s = await WaitBarAsync(page, $"s.thumbBottom - s.thumbTop < {Js(track / 12)}");
         Assert.True(D(s, "overflow") > 16, "at 400 % the page is taller than the view");
 
-        await page.Locator("#viewsManagerToggleButton").ClickAsync();
+        await Ribbon.PressAsync(app, "pages");
         await page.WaitForFunctionAsync("() => document.getElementById('outerContainer').classList.contains('viewsManagerOpen')");
         await page.WaitForTimeoutAsync(800); // pdf.js's side panel transition
         s = await BarAsync(page);
@@ -478,7 +478,7 @@ public class DocumentScrollbarCanaryE2ETests
             const main = document.getElementById('mainContainer').getBoundingClientRect();
             const c = PDFViewerApplication.pdfViewer.container.getBoundingClientRect();
             const h = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--toolbar-height'));
-            return h > 0 && Math.abs(c.top - main.top - h) <= 1;
+            return h >= 0 && Math.abs(c.top - main.top - h) <= 1; // 0 since the ribbon (F29)
         }"));
         Assert.Equal("function", await page.EvaluateAsync<string>("() => typeof PDFViewerApplication.pdfDocument.getPageLabels"));
         Assert.False(await page.EvaluateAsync<bool>("() => PDFViewerApplicationOptions.get('disablePageLabels')"));

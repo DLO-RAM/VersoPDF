@@ -5,8 +5,8 @@ using Xunit;
 namespace VersoPdf.E2E;
 
 // F18 menu design "Windows 11 without icons". Test-mode contract used (control pipe, top-level command):
-//   {"v":1,"cmd":"inspectMenu","id":"file|sign|tools","path":"<png>"} -> {ok, menu:{visible, deviceDpi, ownerDpi, width, height, padding, renderer,
-//   cornerHr, corner, items:[{text, separator, x, y, width, height}]}} : opens the real toolbar drop-down (opacity 0), hovers its first item when a
+//   {"v":1,"cmd":"inspectMenu","id":"sign","path":"<png>"} -> {ok, menu:{visible, deviceDpi, ownerDpi, width, height, padding, renderer,
+//   cornerHr, corner, items:[{text, separator, x, y, width, height}]}} : opens the real drop-down of the ribbon (opacity 0), hovers its first item when a
 //   path is given and draws it to the PNG. padding = one integer, in device pixels. Item coordinates are relative to the menu.
 // Spec at 96 DPI (scaled by deviceDpi): surface #2b2d31, 1 px border #3f4249, corner preference 2 (DWMWCP_ROUND) on Windows 11 (build >= 22000),
 // padding 4, items at least 30 high, text at least 10 from the inner left edge, hover #3a3d43 inset at least 4, shortcut gap at least 22.
@@ -70,9 +70,7 @@ public class RealMenuTests
 
     [Trait("Req", "F18")]
     [Theory(Timeout = 180_000)]
-    [InlineData("file")]
     [InlineData("sign")]
-    [InlineData("tools")]
     public async Task The_real_toolbar_menus_follow_the_windows_11_spec(string id)
     {
         using var files = new TempFiles();
@@ -114,7 +112,6 @@ public class RealMenuTests
             AssertNear(Surface, picture.GetPixel(w - 3, y), "2 px from the right edge");
 
             // Every other item: text at least 10 px in; two clusters (label, shortcut) are at least 22 px apart and the shortcut is dimmer.
-            var withShortcut = 0;
             foreach (var item in items.Skip(items.IndexOf(first) + 1).Where(i => !i.GetProperty("separator").GetBoolean()))
             {
                 var (top, height) = (item.GetProperty("y").GetInt32(), item.GetProperty("height").GetInt32());
@@ -122,7 +119,6 @@ public class RealMenuTests
                 if (clusters.Count == 0) continue; // an empty label
                 Assert.True(clusters[0].From >= Scale(10, dpi), $"'{item.GetProperty("text").GetString()}': text starts at {clusters[0].From}");
                 if (clusters.Count < 2) continue;
-                withShortcut++;
                 Assert.Equal(2, clusters.Count);
                 Assert.True(clusters[1].From - clusters[0].To >= Scale(22, dpi), $"'{item.GetProperty("text").GetString()}': gap {clusters[1].From - clusters[0].To} px");
                 var peak = 0;
@@ -130,49 +126,13 @@ public class RealMenuTests
                     for (var x = clusters[1].From; x <= clusters[1].To; x++) peak = Math.Max(peak, picture.GetPixel(x, yy).R);
                 Assert.InRange(peak, Muted.R - 30, Muted.R + 12);
             }
-            if (id == "file") Assert.True(withShortcut >= 2, $"the File menu shows shortcuts ({withShortcut} found)");
         }
     }
 }
 
-// pdf.js "»" menu and its buttons follow the same style (computed styles).
+// pdf.js's own menus: its "»" menu is hidden by the ribbon (F29); what the style of the others relies on is still checked.
 public class PdfJsMenuTests
 {
-    [Trait("Req", "F18")]
-    [Fact(Timeout = 180_000)]
-    public async Task The_secondary_toolbar_is_a_rounded_menu_with_tall_buttons()
-    {
-        using var files = new TempFiles();
-        await using var app = await AppHost.LaunchAsync([files.Pdf("a.pdf")]);
-        await app.WaitForTabAsync("Ready");
-        var page = await app.GetPageAsync();
-        await AppHost.WaitFirstCanvasAsync(page);
-        await page.EvaluateAsync("() => document.getElementById('secondaryToolbarToggleButton').click()");
-        await page.WaitForTimeoutAsync(500);
-
-        const string Hex = @"(c) => { const m = c.match(/\d+(\.\d+)?/g).map(Number); return '#' + m.slice(0, 3).map(v => Math.round(v).toString(16).padStart(2, '0')).join(''); }";
-        var style = await page.EvaluateAsync<JsonElement>($@"() => {{
-            const hex = {Hex};
-            const s = getComputedStyle(document.getElementById('secondaryToolbar'));
-            return {{ background: hex(s.backgroundColor), border: hex(s.borderTopColor), borderDevicePx: parseFloat(s.borderTopWidth) * window.devicePixelRatio, radius: s.borderTopLeftRadius }};
-        }}");
-        Assert.Equal("#2b2d31", style.GetProperty("background").GetString());
-        Assert.Equal("#3f4249", style.GetProperty("border").GetString());
-        Assert.InRange(style.GetProperty("borderDevicePx").GetDouble(), 0.75, 1.5);
-        Assert.Equal("8px", style.GetProperty("radius").GetString());
-
-        var button = page.Locator("#secondaryToolbar .toolbarButton:visible").First;
-        var box = await button.BoundingBoxAsync();
-        Assert.True(box!.Height >= 29.5, $"button height {box.Height}");
-        var radius = await button.EvaluateAsync<double>("e => parseFloat(getComputedStyle(e).borderTopLeftRadius)");
-        Assert.True(radius >= 4, $"button radius {radius}");
-
-        await button.HoverAsync();
-        await page.WaitForTimeoutAsync(400);
-        var hover = await button.EvaluateAsync<string>($@"e => {{ const hex = {Hex}; return hex(getComputedStyle(e).backgroundColor); }}");
-        Assert.Equal("#3a3d43", hover);
-    }
-
     [Trait("Req", "S6")]
     [Fact(Timeout = 180_000)] // E-PJ-09 (extension): what the menu style relies on still exists
     public async Task E_PJ_09_the_menu_structure_pdfjs_provides_is_still_there()

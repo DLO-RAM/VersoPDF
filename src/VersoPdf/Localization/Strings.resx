@@ -17,25 +17,28 @@
     <comment>{0} = document file name, {1} = application name</comment>
   </data>
   <data name="ErrorNotAPdf" xml:space="preserve">
-    <value>"{0}" is not a PDF file.</value>
+    <value>This is not a PDF file&#10;&#10;"{0}" is not a PDF file, or it is damaged.</value>
   </data>
   <data name="ErrorNotFound" xml:space="preserve">
-    <value>The file "{0}" was not found.</value>
+    <value>This file can't be found&#10;&#10;"{0}" is no longer in "{1}". It may have been moved, renamed or deleted.</value>
+  </data>
+  <data name="ErrorNotFoundSession" xml:space="preserve">
+    <value>A document from your last session can't be found&#10;&#10;"{0}" is no longer in "{1}". It may have been moved, renamed or deleted. Its tab was closed.</value>
   </data>
   <data name="ErrorTooLarge" xml:space="preserve">
-    <value>"{0}" is too large: the maximum supported size is {1} MB.</value>
+    <value>This file is too large&#10;&#10;"{0}" is larger than {1} MB, the largest file that can be opened.</value>
   </data>
   <data name="ErrorInvalidPath" xml:space="preserve">
-    <value>"{0}" is not a valid file path.</value>
+    <value>This file can't be opened&#10;&#10;"{0}" is not a valid file path.</value>
   </data>
   <data name="ErrorAccessDenied" xml:space="preserve">
-    <value>Access to "{0}" was denied.</value>
+    <value>You don't have access to this file&#10;&#10;Windows refused access to "{0}" in "{1}". Ask the owner of the file or of its folder for access.</value>
   </data>
   <data name="ErrorBusy" xml:space="preserve">
-    <value>"{0}" is being written by another program. Try again later.</value>
+    <value>This file is in use&#10;&#10;"{0}" is being written by another program. Try again in a moment.</value>
   </data>
   <data name="ErrorReadFailed" xml:space="preserve">
-    <value>"{0}" could not be read.</value>
+    <value>This file can't be read&#10;&#10;"{0}" could not be read. If it is on a network drive or in OneDrive, check that it is available, then try again.</value>
   </data>
   <data name="ErrorWebView2Missing" xml:space="preserve">
     <value>The Microsoft Edge WebView2 Runtime is not installed. Install it (or run Windows Update), then restart {0}.</value>
@@ -51,12 +54,6 @@
   </data>
   <data name="ErrorInstanceNotResponding" xml:space="preserve">
     <value>{0} is not responding. Close it and try again.</value>
-  </data>
-  <data name="ToolbarOpen" xml:space="preserve">
-    <value>Open</value>
-  </data>
-  <data name="ToolbarOpenTooltip" xml:space="preserve">
-    <value>Open a PDF (Ctrl+O)</value>
   </data>
   <data name="EmptyWindowHint" xml:space="preserve">
     <value>Open a PDF (Ctrl+O), or drop PDF files here.</value>
@@ -106,18 +103,6 @@
   <data name="EngineGaveUp" xml:space="preserve">
     <value>The display engine keeps stopping. Restart {0}.</value>
   </data>
-  <data name="ToolbarSave" xml:space="preserve">
-    <value>Save</value>
-  </data>
-  <data name="ToolbarSaveTooltip" xml:space="preserve">
-    <value>Save (Ctrl+S)</value>
-  </data>
-  <data name="ToolbarSaveAs" xml:space="preserve">
-    <value>Save as...</value>
-  </data>
-  <data name="ToolbarSaveAsTooltip" xml:space="preserve">
-    <value>Save as (Ctrl+Shift+S)</value>
-  </data>
   <data name="ButtonSave" xml:space="preserve">
     <value>Save</value>
   </data>
@@ -138,6 +123,21 @@
   </data>
   <data name="ConfirmClose" xml:space="preserve">
     <value>Save the changes to &quot;{0}&quot;?</value>
+  </data>
+  <data name="ReloadDiscards" xml:space="preserve">
+    <value>"{0}" was changed by another program. Read it again and lose your unsaved changes?</value>
+  </data>
+  <data name="ReloadIncomplete" xml:space="preserve">
+    <value>"{0}" is not complete: another program may still be writing it. Press F5 again in a moment.</value>
+  </data>
+  <data name="OpenWithHtmlDialogFilter" xml:space="preserve">
+    <value>PDF documents and web pages (*.pdf;*.htm;*.html)|*.pdf;*.htm;*.html|PDF documents (*.pdf)|*.pdf|Web pages, made into a PDF (*.htm;*.html)|*.htm;*.html|All files (*.*)|*.*</value>
+  </data>
+  <data name="HtmlTooLarge" xml:space="preserve">
+    <value>"{0}" is larger than {1} MB: VersoPDF does not make a PDF of it.</value>
+  </data>
+  <data name="HtmlFailed" xml:space="preserve">
+    <value>VersoPDF could not make a PDF of "{0}".</value>
   </data>
   <data name="ExternalChange" xml:space="preserve">
     <value>&quot;{0}&quot; was changed by another program since it was opened. Overwrite it with your version?</value>
@@ -192,17 +192,11 @@
   <data name="SavedDuringReload" xml:space="preserve">
     <value>&quot;{0}&quot; was saved while the page was being reloaded, and it has changes made since. Reload to show the saved version (those changes are lost), or keep working.</value>
   </data>
-  <data name="ToolbarSign" xml:space="preserve">
-    <value>Sign</value>
-  </data>
-  <data name="ToolbarSignTooltip" xml:space="preserve">
-    <value>Insert one of your signature images</value>
-  </data>
   <data name="SignatureAdd" xml:space="preserve">
     <value>Add a signature image…</value>
   </data>
   <data name="NoSignatures" xml:space="preserve">
-    <value>You have no signature image yet. Use &quot;Add a signature image…&quot; in the Sign menu (PNG or JPEG, 5 MB at most).</value>
+    <value>You have no signature yet. Create one now? You can also add an image of your signature: Sign menu, &quot;Add a signature image…&quot; (PNG or JPEG, 5 MB at most).</value>
   </data>
   <data name="SignatureRejected" xml:space="preserve">
     <value>This file cannot be used as a signature image: only PNG or JPEG files of 5 MB at most are accepted.</value>
@@ -210,11 +204,53 @@
   <data name="ImageDialogFilter" xml:space="preserve">
     <value>Images (*.png;*.jpg;*.jpeg)|*.png;*.jpg;*.jpeg</value>
   </data>
-  <data name="ToolbarFlatten" xml:space="preserve">
-    <value>Flatten…</value>
+  <data name="ToolbarEditText" xml:space="preserve">
+    <value>Edit text (Ctrl+E)</value>
   </data>
-  <data name="ToolbarFlattenTooltip" xml:space="preserve">
-    <value>Flatten and save as: annotations become part of the pages, in a new file</value>
+  <data name="TextModeHint" xml:space="preserve">
+    <value>Click a paragraph to change its text. Ctrl+Enter or a click elsewhere applies the change, Esc cancels it.</value>
+  </data>
+  <data name="ButtonTextDone" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="ButtonUndoTextChanges" xml:space="preserve">
+    <value>Undo text changes</value>
+  </data>
+  <data name="TextUnsaved" xml:space="preserve">
+    <value>Text changed — not saved. Annotation tools are unavailable until you save.</value>
+  </data>
+  <data name="TextOtherFont" xml:space="preserve">
+    <value>The document's font is not installed on this PC: the new text uses the closest one.</value>
+  </data>
+  <data name="TextRefusedNoText" xml:space="preserve">
+    <value>No text to edit here.</value>
+  </data>
+  <data name="TextRefusedRotated" xml:space="preserve">
+    <value>Rotated text cannot be edited.</value>
+  </data>
+  <data name="TextRefusedScanned" xml:space="preserve">
+    <value>This page is a scan: its text is a picture and cannot be edited.</value>
+  </data>
+  <data name="TextRefusedContent" xml:space="preserve">
+    <value>This text cannot be edited: the document draws it in a way VersoPDF does not change.</value>
+  </data>
+  <data name="TextRefusedSpace" xml:space="preserve">
+    <value>The new text does not fit in the free space around the paragraph. Shorten it, or press Esc to cancel.</value>
+  </data>
+  <data name="TextRefusedGuard" xml:space="preserve">
+    <value>The change was not applied: it would have altered something else on the page.</value>
+  </data>
+  <data name="TextRefusedBusy" xml:space="preserve">
+    <value>The document is busy. Try again in a moment.</value>
+  </data>
+  <data name="TextRefusedUnsaved" xml:space="preserve">
+    <value>Save the document first: it has other changes that are not saved.</value>
+  </data>
+  <data name="TextRefusedPassword" xml:space="preserve">
+    <value>The text of a document protected by a password cannot be edited.</value>
+  </data>
+  <data name="TextRefusedFailed" xml:space="preserve">
+    <value>The change could not be applied. The document is unchanged.</value>
   </data>
   <data name="FlattenSuggestedName" xml:space="preserve">
     <value>{0} (flattened).pdf</value>
@@ -246,14 +282,14 @@
   <data name="FlattenFormsNotice" xml:space="preserve">
     <value>Some form fields will be redrawn by qpdf; unsupported characters may become &quot;?&quot;.</value>
   </data>
+  <data name="FlattenCommentsNotice" xml:space="preserve">
+    <value>Comments are not part of the pages: the flattened copy will not have them ({0} in this document).</value>
+  </data>
   <data name="FlattenPrecheckImpossible" xml:space="preserve">
     <value>The document could not be checked before flattening: some annotations may stay editable.</value>
   </data>
   <data name="ButtonContinue" xml:space="preserve">
     <value>Continue</value>
-  </data>
-  <data name="ToolbarTools" xml:space="preserve">
-    <value>Tools</value>
   </data>
   <data name="RegisterAsReader" xml:space="preserve">
     <value>Register as PDF reader</value>
@@ -293,36 +329,6 @@
   </data>
   <data name="AttachmentRefused" xml:space="preserve">
     <value>The attachment &quot;{0}&quot; was not saved: {1} saves attachments only as documents and images (PDF, pictures, text, Office and OpenDocument files).</value>
-  </data>
-  <data name="MenuFile" xml:space="preserve">
-    <value>&amp;File</value>
-  </data>
-  <data name="MenuOpen" xml:space="preserve">
-    <value>&amp;Open…</value>
-  </data>
-  <data name="MenuRecent" xml:space="preserve">
-    <value>&amp;Recent files</value>
-  </data>
-  <data name="MenuRecentEmpty" xml:space="preserve">
-    <value>(empty)</value>
-  </data>
-  <data name="MenuRecentClear" xml:space="preserve">
-    <value>&amp;Clear recent files</value>
-  </data>
-  <data name="MenuSave" xml:space="preserve">
-    <value>&amp;Save</value>
-  </data>
-  <data name="MenuSaveAs" xml:space="preserve">
-    <value>Save &amp;As…</value>
-  </data>
-  <data name="MenuFlatten" xml:space="preserve">
-    <value>&amp;Flatten and Save As…</value>
-  </data>
-  <data name="MenuCloseTab" xml:space="preserve">
-    <value>&amp;Close tab</value>
-  </data>
-  <data name="MenuExit" xml:space="preserve">
-    <value>E&amp;xit</value>
   </data>
   <data name="ShortcutOpen" xml:space="preserve">
     <value>Ctrl+O</value>
@@ -448,13 +454,6 @@
   <data name="SignatureDeleteFailed" xml:space="preserve">
     <value>The signature could not be moved to the Recycle Bin.</value>
   </data>
-  <data name="ToolbarSignDefaultTooltip" xml:space="preserve">
-    <value>Sign with &quot;{0}&quot;</value>
-    <comment>{0} = signature name</comment>
-  </data>
-  <data name="ToolbarSignPagesTooltip" xml:space="preserve">
-    <value>Save the page changes to sign</value>
-  </data>
   <data name="MenuRestoreSession" xml:space="preserve">
     <value>Reopen last session at startup</value>
   </data>
@@ -515,6 +514,179 @@
     <value>{0} (pages).pdf</value>
     <comment>{0} = document name without extension</comment>
   </data>
+  <data name="PagesRotateRight" xml:space="preserve">
+    <value>Rotate pages right</value>
+  </data>
+  <data name="PagesRotateLeft" xml:space="preserve">
+    <value>Rotate pages left</value>
+  </data>
+  <data name="RotateFailed" xml:space="preserve">
+    <value>The pages of &quot;{0}&quot; could not be rotated. The document is unchanged.</value>
+  </data>
+  <data name="MenuCombine" xml:space="preserve">
+    <value>Combine files…</value>
+  </data>
+  <data name="CombineTitle" xml:space="preserve">
+    <value>Combine files</value>
+  </data>
+  <data name="CombineHint" xml:space="preserve">
+    <value>The files are combined from top to bottom, as they are saved on disk. The bookmarks of the first file only are kept.</value>
+  </data>
+  <data name="ButtonAddFiles" xml:space="preserve">
+    <value>Add files…</value>
+  </data>
+  <data name="ButtonRemove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="ButtonMoveUp" xml:space="preserve">
+    <value>Move up</value>
+  </data>
+  <data name="ButtonMoveDown" xml:space="preserve">
+    <value>Move down</value>
+  </data>
+  <data name="ButtonCombine" xml:space="preserve">
+    <value>Combine…</value>
+  </data>
+  <data name="CombineSuggestedName" xml:space="preserve">
+    <value>{0} (combined).pdf</value>
+  </data>
+  <data name="CombineUnsaved" xml:space="preserve">
+    <value>These files have changes that are not saved, which the combined file will not have: {0}. Combine anyway?</value>
+  </data>
+  <data name="CombineSigned" xml:space="preserve">
+    <value>These files are digitally signed; their signatures are not valid in the combined file: {0}. Combine anyway?</value>
+  </data>
+  <data name="CombinePasswordProtected" xml:space="preserve">
+    <value>&quot;{0}&quot; is protected by a password and cannot be combined.</value>
+  </data>
+  <data name="CombineCheckFailed" xml:space="preserve">
+    <value>&quot;{0}&quot; could not be checked: the files were not combined.</value>
+  </data>
+  <data name="CombineFailed" xml:space="preserve">
+    <value>The files could not be combined. Nothing was written.</value>
+  </data>
+  <data name="CombineTooLarge" xml:space="preserve">
+    <value>The files were not combined: together they exceed {0:N0} pages or {1} MB, the most that can be opened.</value>
+  </data>
+  <data name="CombineTargetIsSource" xml:space="preserve">
+    <value>&quot;{0}&quot; is one of the files to combine. Choose another file.</value>
+  </data>
+  <data name="MenuPassword" xml:space="preserve">
+    <value>Password protection…</value>
+  </data>
+  <data name="PasswordTitle" xml:space="preserve">
+    <value>Password protection</value>
+  </data>
+  <data name="PasswordCurrent" xml:space="preserve">
+    <value>Current password:</value>
+  </data>
+  <data name="PasswordNew" xml:space="preserve">
+    <value>New password:</value>
+  </data>
+  <data name="PasswordAgain" xml:space="preserve">
+    <value>New password again:</value>
+  </data>
+  <data name="PasswordShow" xml:space="preserve">
+    <value>Show passwords</value>
+  </data>
+  <data name="PasswordHint" xml:space="preserve">
+    <value>A copy is saved with this password, which is needed to open it. If the password is lost, nobody can open the copy.</value>
+  </data>
+  <data name="PasswordHintRemove" xml:space="preserve">
+    <value>A copy is saved with the new password. Leave the new password empty to save a copy without a password.</value>
+  </data>
+  <data name="PasswordsDiffer" xml:space="preserve">
+    <value>The two passwords are different.</value>
+  </data>
+  <data name="PasswordNotUsable" xml:space="preserve">
+    <value>This password cannot be used: it is too long, or has a character that cannot be typed in every PDF reader.</value>
+  </data>
+  <data name="ButtonSaveCopy" xml:space="preserve">
+    <value>Save a copy…</value>
+  </data>
+  <data name="PasswordSuggestedName" xml:space="preserve">
+    <value>{0} (protected).pdf</value>
+  </data>
+  <data name="PasswordRemovedName" xml:space="preserve">
+    <value>{0} (no password).pdf</value>
+  </data>
+  <data name="PasswordSaved" xml:space="preserve">
+    <value>A copy protected by the password was saved: &quot;{0}&quot;. The open document is unchanged.</value>
+  </data>
+  <data name="PasswordRemoved" xml:space="preserve">
+    <value>A copy without a password was saved: &quot;{0}&quot;. The open document is unchanged.</value>
+  </data>
+  <data name="PasswordWrong" xml:space="preserve">
+    <value>The current password is not correct.</value>
+  </data>
+  <data name="PasswordNotOwner" xml:space="preserve">
+    <value>This password opens the document but does not allow changing its protection.</value>
+  </data>
+  <data name="PasswordRestricted" xml:space="preserve">
+    <value>The author of this document restricted what can be done with it: its protection cannot be changed here.</value>
+  </data>
+  <data name="PasswordFailed" xml:space="preserve">
+    <value>The copy could not be made. Nothing was written.</value>
+  </data>
+  <data name="PasswordTargetIsSource" xml:space="preserve">
+    <value>The copy cannot replace the open document: choose another file name.</value>
+  </data>
+  <data name="PasswordSigned" xml:space="preserve">
+    <value>&quot;{0}&quot; is digitally signed. The signature is not valid in the copy. Continue?</value>
+  </data>
+  <data name="MenuOcr" xml:space="preserve">
+    <value>Recognise text (OCR)</value>
+  </data>
+  <data name="OcrProgress" xml:space="preserve">
+    <value>Recognising text: page {0} of {1}</value>
+    <comment>{0} = page number, {1} = number of pages</comment>
+  </data>
+  <data name="OcrUnsavedOne" xml:space="preserve">
+    <value>Text recognised on 1 page: it can be searched and copied. Not saved. Annotation tools are unavailable until you save.</value>
+  </data>
+  <data name="OcrUnsaved" xml:space="preserve">
+    <value>Text recognised on {0} pages: it can be searched and copied. Not saved. Annotation tools are unavailable until you save.</value>
+    <comment>{0} = number of pages, two or more</comment>
+  </data>
+  <data name="OcrNotRead" xml:space="preserve">
+    <value>{0} page(s) could not be read.</value>
+    <comment>{0} = number of pages</comment>
+  </data>
+  <data name="OcrMissingLanguage" xml:space="preserve">
+    <value>The text looks like {0}, which Windows cannot recognise on this PC: accents may be wrong.</value>
+    <comment>{0} = language name</comment>
+  </data>
+  <data name="ButtonUndoOcr" xml:space="preserve">
+    <value>Remove recognised text</value>
+  </data>
+  <data name="OcrNothing" xml:space="preserve">
+    <value>Every page of &quot;{0}&quot; already has text.</value>
+    <comment>{0} = document name</comment>
+  </data>
+  <data name="OcrNoWords" xml:space="preserve">
+    <value>No text was recognised in &quot;{0}&quot;.</value>
+    <comment>{0} = document name</comment>
+  </data>
+  <data name="OcrSaveFirst" xml:space="preserve">
+    <value>Save your changes (Ctrl+S) before recognising text.</value>
+  </data>
+  <data name="OcrPassword" xml:space="preserve">
+    <value>This document is protected by a password: recognised text cannot be added to it.</value>
+  </data>
+  <data name="OcrNoLanguage" xml:space="preserve">
+    <value>Windows has no text recognition language installed on this PC.</value>
+  </data>
+  <data name="OcrFailed" xml:space="preserve">
+    <value>The text of &quot;{0}&quot; could not be recognised. The document is unchanged.</value>
+    <comment>{0} = document name</comment>
+  </data>
+  <data name="OcrStop" xml:space="preserve">
+    <value>Text recognition is still running in &quot;{0}&quot;. Stop it and close?</value>
+    <comment>{0} = document name</comment>
+  </data>
+  <data name="ButtonStopAndClose" xml:space="preserve">
+    <value>Stop and close</value>
+  </data>
   <data name="PagesRepaired" xml:space="preserve">
     <value>The document was damaged and has been repaired by the rewrite: check the result.</value>
   </data>
@@ -525,5 +697,778 @@
   <data name="PagesSaveDiscard" xml:space="preserve">
     <value>Changes made to "{0}" while its pages were being saved would be lost. Save the pages anyway?</value>
     <comment>{0} = document name</comment>
+  </data>
+  <data name="MenuRedact" xml:space="preserve">
+    <value>Redact (black out)</value>
+  </data>
+  <data name="RedactMark" xml:space="preserve">
+    <value>Drag over everything that must be blacked out, on any page.</value>
+  </data>
+  <data name="RedactMarkedOne" xml:space="preserve">
+    <value>1 area is marked. It is not blacked out until you save a redacted copy.</value>
+  </data>
+  <data name="RedactMarked" xml:space="preserve">
+    <value>{0} areas are marked. They are not blacked out until you save a redacted copy.</value>
+    <comment>{0} = number of areas, 2 or more</comment>
+  </data>
+  <data name="ButtonRedactCopy" xml:space="preserve">
+    <value>Save redacted copy…</value>
+  </data>
+  <data name="ButtonRedactStop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="RedactRemoveMark" xml:space="preserve">
+    <value>Remove this area</value>
+  </data>
+  <data name="RedactLost" xml:space="preserve">
+    <value>"{0}" was loaded again: the areas you marked to black out are gone. Nothing was blacked out.</value>
+    <comment>{0} = document name</comment>
+  </data>
+  <data name="RedactPrint" xml:space="preserve">
+    <value>A print now would show what you marked, not blacked out. Save the redacted copy and print it, or press Stop first.</value>
+  </data>
+  <data name="RedactSaveFirst" xml:space="preserve">
+    <value>"{0}" has unsaved changes. Save them first? The redacted copy is made from the saved document, which keeps what you marked.</value>
+    <comment>{0} = document name</comment>
+  </data>
+  <data name="RedactPassword" xml:space="preserve">
+    <value>"{0}" needs a password to open. Save a copy without a password first, then redact that copy.</value>
+    <comment>{0} = document name</comment>
+  </data>
+  <data name="RedactProgress" xml:space="preserve">
+    <value>Making the redacted copy: page {0} of {1}</value>
+    <comment>{0} = page being drawn, {1} = number of pages to draw</comment>
+  </data>
+  <data name="RedactChecking" xml:space="preserve">
+    <value>Checking the redacted copy…</value>
+  </data>
+  <data name="RedactReady" xml:space="preserve">
+    <value>The redacted copy is ready. Pages turned into pictures, with the marked areas in black: {0}. Nothing else is left of them: no text, comment, link or form field.</value>
+    <comment>{0} = page numbers, such as 2, 5-7</comment>
+  </data>
+  <data name="RedactReadyAll" xml:space="preserve">
+    <value>The redacted copy is ready. Every page is now a picture, with the marked areas in black. Nothing else is left of the document: no text, comment, link or form field.</value>
+  </data>
+  <data name="RedactShared" xml:space="preserve">
+    <value>Also turned into pictures, because they share their content with a page you marked: {0}.</value>
+    <comment>{0} = page numbers</comment>
+  </data>
+  <data name="RedactElsewhere" xml:space="preserve">
+    <value>Warning: what you blacked out can still be read on these pages: {0}.</value>
+    <comment>{0} = page numbers</comment>
+  </data>
+  <data name="RedactInName" xml:space="preserve">
+    <value>Warning: the name of the file says what you blacked out.</value>
+  </data>
+  <data name="RedactLeftOut" xml:space="preserve">
+    <value>The other pages stay as they are, with anything that may be hidden in them. To be certain, make every page a picture. Bookmarks, attachments, scripts and the properties of the document (title, author) are left out.</value>
+  </data>
+  <data name="RedactLeftOutAll" xml:space="preserve">
+    <value>Bookmarks, attachments, scripts and the properties of the document (title, author) are left out.</value>
+  </data>
+  <data name="RedactRepaired" xml:space="preserve">
+    <value>The document was damaged and had to be repaired: check every page of the copy.</value>
+  </data>
+  <data name="ButtonSaveRedacted" xml:space="preserve">
+    <value>Save copy…</value>
+  </data>
+  <data name="ButtonAllPages" xml:space="preserve">
+    <value>Make every page a picture</value>
+  </data>
+  <data name="RedactTryAll" xml:space="preserve">
+    <value>A safe copy of "{0}" cannot be made with only the marked pages as pictures. Make every page a picture instead?</value>
+    <comment>{0} = document name</comment>
+  </data>
+  <data name="RedactFailed" xml:space="preserve">
+    <value>"{0}" could not be redacted. Nothing was saved, and the document is unchanged.</value>
+    <comment>{0} = document name</comment>
+  </data>
+  <data name="RedactTooLarge" xml:space="preserve">
+    <value>"{0}" has too many pages to turn into pictures: the copy would be larger than 500 MB. Nothing was saved. Split the document first, or mark fewer pages.</value>
+    <comment>{0} = document name</comment>
+  </data>
+  <data name="RedactSuggestedName" xml:space="preserve">
+    <value>{0} (redacted).pdf</value>
+    <comment>{0} = file name without extension</comment>
+  </data>
+  <data name="RedactTargetIsSource" xml:space="preserve">
+    <value>Choose another name: the redacted copy never replaces the original.</value>
+  </data>
+  <data name="RedactSaveMarked" xml:space="preserve">
+    <value>What you marked is not blacked out in this file: only a redacted copy removes it. Save it anyway?</value>
+  </data>
+  <data name="RedactCloseMarked" xml:space="preserve">
+    <value>You marked areas to black out in "{0}", but no redacted copy was saved. They can still be read in the document. Close it anyway?</value>
+    <comment>{0} = document name</comment>
+  </data>
+  <data name="ButtonCloseAnyway" xml:space="preserve">
+    <value>Close anyway</value>
+  </data>
+  <data name="SignatureCreate" xml:space="preserve">
+    <value>Create a signature…</value>
+  </data>
+  <data name="SignatureCreateTitle" xml:space="preserve">
+    <value>Create a signature</value>
+  </data>
+  <data name="SignatureDraw" xml:space="preserve">
+    <value>Draw</value>
+  </data>
+  <data name="SignatureType" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="SignaturePadHint" xml:space="preserve">
+    <value>Sign here with the mouse, a pen or your finger</value>
+  </data>
+  <data name="SignatureUndo" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="SignatureClear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="SignatureYourName" xml:space="preserve">
+    <value>Your name</value>
+  </data>
+  <data name="SignatureStyle" xml:space="preserve">
+    <value>Style</value>
+  </data>
+  <data name="SignatureInk" xml:space="preserve">
+    <value>Ink</value>
+  </data>
+  <data name="SignatureInkBlack" xml:space="preserve">
+    <value>Black</value>
+  </data>
+  <data name="SignatureInkBlue" xml:space="preserve">
+    <value>Blue</value>
+  </data>
+  <data name="SignatureNameLabel" xml:space="preserve">
+    <value>Name in the Sign menu</value>
+  </data>
+  <data name="SignatureDefaultName" xml:space="preserve">
+    <value>My signature</value>
+  </data>
+  <data name="SignatureSaveFailed" xml:space="preserve">
+    <value>The signature could not be saved.</value>
+  </data>
+  <data name="ButtonCreate" xml:space="preserve">
+    <value>Create…</value>
+  </data>
+  <data name="RedactPagesMarked" xml:space="preserve">
+    <value>Changing the pages loads the document again: the areas you marked to black out will be gone. Nothing has been blacked out yet. Change the pages anyway?</value>
+  </data>
+  <data name="ButtonChangePages" xml:space="preserve">
+    <value>Change pages</value>
+  </data>
+  <!-- F29: ribbon -->
+  <data name="RibbonFile" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="RibbonTabHome" xml:space="preserve">
+    <value>Home</value>
+  </data>
+  <data name="RibbonTabComment" xml:space="preserve">
+    <value>Comment</value>
+  </data>
+  <data name="RibbonTabEdit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="RibbonTabPages" xml:space="preserve">
+    <value>Pages</value>
+  </data>
+  <data name="RibbonTabProtect" xml:space="preserve">
+    <value>Protect</value>
+  </data>
+  <data name="RibbonTabView" xml:space="preserve">
+    <value>View</value>
+  </data>
+  <data name="RibbonTabRedact" xml:space="preserve">
+    <value>Redact</value>
+  </data>
+  <data name="RibbonGroupFile" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="RibbonGroupRead" xml:space="preserve">
+    <value>Read</value>
+  </data>
+  <data name="RibbonGroupMark" xml:space="preserve">
+    <value>Mark</value>
+  </data>
+  <data name="RibbonGroupEdit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="RibbonGroupSign" xml:space="preserve">
+    <value>Sign</value>
+  </data>
+  <data name="RibbonGroupOnText" xml:space="preserve">
+    <value>On the text</value>
+  </data>
+  <data name="RibbonGroupOnPage" xml:space="preserve">
+    <value>On the page</value>
+  </data>
+  <data name="RibbonGroupThisPage" xml:space="preserve">
+    <value>This page</value>
+  </data>
+  <data name="RibbonGroupScans" xml:space="preserve">
+    <value>Scans</value>
+  </data>
+  <data name="RibbonGroupPages" xml:space="preserve">
+    <value>Pages</value>
+  </data>
+  <data name="RibbonGroupAddRemove" xml:space="preserve">
+    <value>Add and remove</value>
+  </data>
+  <data name="RibbonGroupTurn" xml:space="preserve">
+    <value>Turn</value>
+  </data>
+  <data name="RibbonGroupMove" xml:space="preserve">
+    <value>Move</value>
+  </data>
+  <data name="RibbonGroupFiles" xml:space="preserve">
+    <value>Files</value>
+  </data>
+  <data name="RibbonGroupConfidential" xml:space="preserve">
+    <value>Confidential</value>
+  </data>
+  <data name="RibbonGroupFinish" xml:space="preserve">
+    <value>Finish</value>
+  </data>
+  <data name="RibbonGroupPanel" xml:space="preserve">
+    <value>Side panel</value>
+  </data>
+  <data name="RibbonGroupScroll" xml:space="preserve">
+    <value>Scroll</value>
+  </data>
+  <data name="RibbonGroupSpread" xml:space="preserve">
+    <value>Side by side</value>
+  </data>
+  <data name="RibbonGroupZoom" xml:space="preserve">
+    <value>Zoom</value>
+  </data>
+  <data name="RibbonGroupView" xml:space="preserve">
+    <value>On screen only</value>
+  </data>
+  <data name="RibbonGroupScreen" xml:space="preserve">
+    <value>Full screen</value>
+  </data>
+  <data name="RibbonGroupCopy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="RibbonOpen" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="RibbonOpenTip" xml:space="preserve">
+    <value>Open a PDF in a new tab</value>
+  </data>
+  <data name="RibbonSave" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="RibbonSaveTip" xml:space="preserve">
+    <value>Save the changes in this file</value>
+  </data>
+  <data name="RibbonSaveAs" xml:space="preserve">
+    <value>Save as</value>
+  </data>
+  <data name="RibbonSaveAsTip" xml:space="preserve">
+    <value>Save under another name</value>
+  </data>
+  <data name="RibbonPrint" xml:space="preserve">
+    <value>Print</value>
+  </data>
+  <data name="RibbonPrintTip" xml:space="preserve">
+    <value>Print this document</value>
+  </data>
+  <data name="RibbonSelect" xml:space="preserve">
+    <value>Select</value>
+  </data>
+  <data name="RibbonSelectTip" xml:space="preserve">
+    <value>Select and copy text</value>
+  </data>
+  <data name="RibbonHand" xml:space="preserve">
+    <value>Hand</value>
+  </data>
+  <data name="RibbonHandTip" xml:space="preserve">
+    <value>Drag the page to move around</value>
+  </data>
+  <data name="RibbonFind" xml:space="preserve">
+    <value>Find</value>
+  </data>
+  <data name="RibbonFindTip" xml:space="preserve">
+    <value>Find a word in this document</value>
+  </data>
+  <data name="RibbonHighlight" xml:space="preserve">
+    <value>Highlight</value>
+  </data>
+  <data name="RibbonHighlightTip" xml:space="preserve">
+    <value>Colour the text you selected, or the text you select next</value>
+  </data>
+  <data name="RibbonComment" xml:space="preserve">
+    <value>Comment</value>
+  </data>
+  <data name="RibbonCommentTip" xml:space="preserve">
+    <value>Comment on the text you selected, or on the text you select next</value>
+  </data>
+  <data name="RibbonText" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="RibbonTextTip" xml:space="preserve">
+    <value>Write anywhere on the page</value>
+  </data>
+  <data name="RibbonDraw" xml:space="preserve">
+    <value>Draw</value>
+  </data>
+  <data name="RibbonDrawTip" xml:space="preserve">
+    <value>Draw freehand</value>
+  </data>
+  <data name="RibbonImage" xml:space="preserve">
+    <value>Image</value>
+  </data>
+  <data name="RibbonImageTip" xml:space="preserve">
+    <value>Put a picture on the page</value>
+  </data>
+  <data name="RibbonShowAll" xml:space="preserve">
+    <value>Show all</value>
+  </data>
+  <data name="RibbonShowAllTip" xml:space="preserve">
+    <value>Show or hide the highlights</value>
+  </data>
+  <data name="RibbonEdit" xml:space="preserve">
+    <value>Edit text</value>
+  </data>
+  <data name="RibbonEditTip" xml:space="preserve">
+    <value>Change the words already on the page</value>
+  </data>
+  <data name="RibbonOcr" xml:space="preserve">
+    <value>Recognise text</value>
+  </data>
+  <data name="RibbonOcrTip" xml:space="preserve">
+    <value>Make a scan searchable (OCR)</value>
+  </data>
+  <data name="RibbonSign" xml:space="preserve">
+    <value>Sign</value>
+  </data>
+  <data name="RibbonSignTip" xml:space="preserve">
+    <value>Put your signature on the page</value>
+  </data>
+  <data name="RibbonSigns" xml:space="preserve">
+    <value>My signatures</value>
+  </data>
+  <data name="RibbonSignsTip" xml:space="preserve">
+    <value>Add, remove or choose your signatures</value>
+  </data>
+  <data name="RibbonRedact" xml:space="preserve">
+    <value>Redact</value>
+  </data>
+  <data name="RibbonRedactTip" xml:space="preserve">
+    <value>Black out text for good, in a copy</value>
+  </data>
+  <data name="RibbonPassword" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="RibbonPasswordTip" xml:space="preserve">
+    <value>Save a copy with a password, or without</value>
+  </data>
+  <data name="RibbonFlatten" xml:space="preserve">
+    <value>Flatten</value>
+  </data>
+  <data name="RibbonFlattenTip" xml:space="preserve">
+    <value>Save a copy where your marks are part of the page</value>
+  </data>
+  <data name="RibbonRedactSaveTip" xml:space="preserve">
+    <value>Nothing is blacked out until you save this copy. The original never changes.</value>
+  </data>
+  <data name="RibbonRedactStopTip" xml:space="preserve">
+    <value>Leave without blacking anything out</value>
+  </data>
+  <data name="RibbonInsert" xml:space="preserve">
+    <value>Insert</value>
+  </data>
+  <data name="RibbonInsertTip" xml:space="preserve">
+    <value>Add the pages of another PDF after this page</value>
+  </data>
+  <data name="RibbonDelete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="RibbonDeleteTip" xml:space="preserve">
+    <value>Remove the pages</value>
+  </data>
+  <data name="RibbonTurnLeft" xml:space="preserve">
+    <value>Turn left</value>
+  </data>
+  <data name="RibbonTurnLeftTip" xml:space="preserve">
+    <value>Turn the pages to the left, and keep them so</value>
+  </data>
+  <data name="RibbonTurnRight" xml:space="preserve">
+    <value>Turn right</value>
+  </data>
+  <data name="RibbonTurnRightTip" xml:space="preserve">
+    <value>Turn the pages to the right, and keep them so</value>
+  </data>
+  <data name="RibbonCut" xml:space="preserve">
+    <value>Cut</value>
+  </data>
+  <data name="RibbonCutTip" xml:space="preserve">
+    <value>Cut the pages, to paste them elsewhere in this document</value>
+  </data>
+  <data name="RibbonCopy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="RibbonCopyTip" xml:space="preserve">
+    <value>Copy the pages, to paste them elsewhere in this document</value>
+  </data>
+  <data name="RibbonPaste" xml:space="preserve">
+    <value>Paste</value>
+  </data>
+  <data name="RibbonPasteTip" xml:space="preserve">
+    <value>Paste the pages after this page</value>
+  </data>
+  <data name="RibbonExtract" xml:space="preserve">
+    <value>Extract</value>
+  </data>
+  <data name="RibbonExtractTip" xml:space="preserve">
+    <value>Save the pages as a new PDF</value>
+  </data>
+  <data name="RibbonCombine" xml:space="preserve">
+    <value>Combine</value>
+  </data>
+  <data name="RibbonCombineTip" xml:space="preserve">
+    <value>Join several PDFs into one</value>
+  </data>
+  <data name="RibbonPages" xml:space="preserve">
+    <value>Pages</value>
+  </data>
+  <data name="RibbonPagesTip" xml:space="preserve">
+    <value>Show the pages at the side</value>
+  </data>
+  <data name="RibbonOutline" xml:space="preserve">
+    <value>Outline</value>
+  </data>
+  <data name="RibbonOutlineTip" xml:space="preserve">
+    <value>Show the bookmarks of the document</value>
+  </data>
+  <data name="RibbonAttachments" xml:space="preserve">
+    <value>Attachments</value>
+  </data>
+  <data name="RibbonAttachmentsTip" xml:space="preserve">
+    <value>Show the files inside this PDF</value>
+  </data>
+  <data name="RibbonLayers" xml:space="preserve">
+    <value>Layers</value>
+  </data>
+  <data name="RibbonLayersTip" xml:space="preserve">
+    <value>Show the layers of the document</value>
+  </data>
+  <data name="RibbonContinuous" xml:space="preserve">
+    <value>Continuous</value>
+  </data>
+  <data name="RibbonContinuousTip" xml:space="preserve">
+    <value>Scroll from page to page</value>
+  </data>
+  <data name="RibbonSingle" xml:space="preserve">
+    <value>Page by page</value>
+  </data>
+  <data name="RibbonSingleTip" xml:space="preserve">
+    <value>One page at a time</value>
+  </data>
+  <data name="RibbonSideways" xml:space="preserve">
+    <value>Sideways</value>
+  </data>
+  <data name="RibbonSidewaysTip" xml:space="preserve">
+    <value>Scroll from left to right</value>
+  </data>
+  <data name="RibbonGrid" xml:space="preserve">
+    <value>Grid</value>
+  </data>
+  <data name="RibbonGridTip" xml:space="preserve">
+    <value>As many pages side by side as fit</value>
+  </data>
+  <data name="RibbonOnePage" xml:space="preserve">
+    <value>One page</value>
+  </data>
+  <data name="RibbonOnePageTip" xml:space="preserve">
+    <value>No pages side by side</value>
+  </data>
+  <data name="RibbonTwoPages" xml:space="preserve">
+    <value>Two pages</value>
+  </data>
+  <data name="RibbonTwoPagesTip" xml:space="preserve">
+    <value>Two pages side by side</value>
+  </data>
+  <data name="RibbonTwoCover" xml:space="preserve">
+    <value>Two, with cover</value>
+  </data>
+  <data name="RibbonTwoCoverTip" xml:space="preserve">
+    <value>The first page alone, then two by two</value>
+  </data>
+  <data name="RibbonFitWidth" xml:space="preserve">
+    <value>Page width</value>
+  </data>
+  <data name="RibbonFitWidthTip" xml:space="preserve">
+    <value>As wide as the window</value>
+  </data>
+  <data name="RibbonFitPage" xml:space="preserve">
+    <value>Whole page</value>
+  </data>
+  <data name="RibbonFitPageTip" xml:space="preserve">
+    <value>See the whole page</value>
+  </data>
+  <data name="RibbonViewLeft" xml:space="preserve">
+    <value>Turn left</value>
+  </data>
+  <data name="RibbonViewLeftTip" xml:space="preserve">
+    <value>Turn the view only: nothing is saved</value>
+  </data>
+  <data name="RibbonViewRight" xml:space="preserve">
+    <value>Turn right</value>
+  </data>
+  <data name="RibbonViewRightTip" xml:space="preserve">
+    <value>Turn the view only: nothing is saved</value>
+  </data>
+  <data name="RibbonPresent" xml:space="preserve">
+    <value>Present</value>
+  </data>
+  <data name="RibbonPresentTip" xml:space="preserve">
+    <value>Full screen, page by page. Esc to leave</value>
+  </data>
+  <data name="RibbonUndo" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="RibbonUndoTip" xml:space="preserve">
+    <value>Undo the last mark or change of pages</value>
+  </data>
+  <data name="RibbonRedo" xml:space="preserve">
+    <value>Redo</value>
+  </data>
+  <data name="RibbonRedoTip" xml:space="preserve">
+    <value>Do it again</value>
+  </data>
+  <data name="RibbonProperties" xml:space="preserve">
+    <value>Properties…</value>
+  </data>
+  <data name="RibbonPropertiesTip" xml:space="preserve">
+    <value>Title, author, size and dates</value>
+  </data>
+  <data name="RibbonCloseTab" xml:space="preserve">
+    <value>Close tab</value>
+  </data>
+  <data name="RibbonCloseTabTip" xml:space="preserve">
+    <value>Close this document</value>
+  </data>
+  <data name="RibbonRestoreSessionTip" xml:space="preserve">
+    <value>Open the documents of last time when VersoPDF starts</value>
+  </data>
+  <data name="RibbonRegisterTip" xml:space="preserve">
+    <value>Let Windows offer VersoPDF for PDF files</value>
+  </data>
+  <data name="RibbonUnregisterTip" xml:space="preserve">
+    <value>Windows stops offering VersoPDF for PDF files</value>
+  </data>
+  <data name="RibbonAboutTip" xml:space="preserve">
+    <value>Version and parts of VersoPDF</value>
+  </data>
+  <data name="RibbonExit" xml:space="preserve">
+    <value>Exit</value>
+  </data>
+  <data name="RibbonExitTip" xml:space="preserve">
+    <value>Close VersoPDF</value>
+  </data>
+  <data name="RibbonFirstPage" xml:space="preserve">
+    <value>First page</value>
+  </data>
+  <data name="RibbonFirstPageTip" xml:space="preserve">
+    <value>Go to the first page</value>
+  </data>
+  <data name="RibbonPreviousPage" xml:space="preserve">
+    <value>Previous page</value>
+  </data>
+  <data name="RibbonPreviousPageTip" xml:space="preserve">
+    <value>Go to the page before</value>
+  </data>
+  <data name="RibbonNextPage" xml:space="preserve">
+    <value>Next page</value>
+  </data>
+  <data name="RibbonNextPageTip" xml:space="preserve">
+    <value>Go to the page after</value>
+  </data>
+  <data name="RibbonLastPage" xml:space="preserve">
+    <value>Last page</value>
+  </data>
+  <data name="RibbonLastPageTip" xml:space="preserve">
+    <value>Go to the last page</value>
+  </data>
+  <data name="RibbonZoomOut" xml:space="preserve">
+    <value>Zoom out</value>
+  </data>
+  <data name="RibbonZoomOutTip" xml:space="preserve">
+    <value>Make the page smaller</value>
+  </data>
+  <data name="RibbonZoomIn" xml:space="preserve">
+    <value>Zoom in</value>
+  </data>
+  <data name="RibbonZoomInTip" xml:space="preserve">
+    <value>Make the page larger</value>
+  </data>
+  <data name="RibbonFileRecent" xml:space="preserve">
+    <value>Recent files</value>
+  </data>
+  <data name="RibbonFileClearRecent" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="RibbonReload" xml:space="preserve">
+    <value>Reload</value>
+  </data>
+  <data name="RibbonReloadTip" xml:space="preserve">
+    <value>Read the file again if another program changed it</value>
+  </data>
+  <data name="ShortcutReload" xml:space="preserve">
+    <value>F5</value>
+  </data>
+  <data name="RibbonClearRecent" xml:space="preserve">
+    <value>Clear recent files</value>
+  </data>
+  <data name="RibbonClearRecentTip" xml:space="preserve">
+    <value>Empty the list of recent files (the files stay)</value>
+  </data>
+  <data name="RibbonFileNoRecent" xml:space="preserve">
+    <value>No recent file</value>
+  </data>
+  <data name="RibbonFileFlatten" xml:space="preserve">
+    <value>Flatten and save as…</value>
+  </data>
+  <data name="RibbonFileSaveAs" xml:space="preserve">
+    <value>Save as…</value>
+  </data>
+  <data name="RibbonFileOpen" xml:space="preserve">
+    <value>Open…</value>
+  </data>
+  <data name="RibbonFilePrint" xml:space="preserve">
+    <value>Print…</value>
+  </data>
+  <data name="RibbonFindTool" xml:space="preserve">
+    <value>Find a tool</value>
+  </data>
+  <data name="RibbonFindToolTip" xml:space="preserve">
+    <value>Type what you want to do: merge, black out, OCR…</value>
+  </data>
+  <data name="RibbonFindNothing" xml:space="preserve">
+    <value>No tool with that name. Try another word.</value>
+  </data>
+  <data name="RibbonSize" xml:space="preserve">
+    <value>Size of the ribbon</value>
+  </data>
+  <data name="RibbonSizeTip" xml:space="preserve">
+    <value>Full, one line, or tabs only</value>
+  </data>
+  <data name="RibbonSizeAuto" xml:space="preserve">
+    <value>Automatic</value>
+  </data>
+  <data name="RibbonSizeAutoHint" xml:space="preserve">
+    <value>fits the window</value>
+  </data>
+  <data name="RibbonSizeFull" xml:space="preserve">
+    <value>Full</value>
+  </data>
+  <data name="RibbonSizeLine" xml:space="preserve">
+    <value>One line</value>
+  </data>
+  <data name="RibbonSizeTabs" xml:space="preserve">
+    <value>Tabs only</value>
+  </data>
+  <data name="RibbonSignMenu" xml:space="preserve">
+    <value>Choose a signature</value>
+  </data>
+  <data name="RibbonMore" xml:space="preserve">
+    <value>More tools</value>
+  </data>
+  <data name="RibbonActsOn" xml:space="preserve">
+    <value>These tools act on</value>
+  </data>
+  <data name="RibbonActsOnPage" xml:space="preserve">
+    <value>Page {0}</value>
+  </data>
+  <data name="RibbonActsOnTicked" xml:space="preserve">
+    <value>{0} ticked pages</value>
+  </data>
+  <data name="RibbonMarksNone" xml:space="preserve">
+    <value>Drag over what must go</value>
+  </data>
+  <data name="RibbonMarksOne" xml:space="preserve">
+    <value>1 area marked</value>
+  </data>
+  <data name="RibbonMarksMany" xml:space="preserve">
+    <value>{0} areas marked</value>
+  </data>
+  <data name="RibbonMarksHint" xml:space="preserve">
+    <value>Not blacked out until you save the copy</value>
+  </data>
+  <data name="RibbonOptionsHighlight" xml:space="preserve">
+    <value>Highlight</value>
+  </data>
+  <data name="RibbonOptionsText" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="RibbonOptionsDraw" xml:space="preserve">
+    <value>Pen</value>
+  </data>
+  <data name="RibbonColor" xml:space="preserve">
+    <value>Colour</value>
+  </data>
+  <data name="RibbonOtherColor" xml:space="preserve">
+    <value>Another colour…</value>
+  </data>
+  <data name="RibbonThickness" xml:space="preserve">
+    <value>Thickness</value>
+  </data>
+  <data name="RibbonTextSize" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="RibbonOpacity" xml:space="preserve">
+    <value>Opacity</value>
+  </data>
+  <data name="RibbonZoom" xml:space="preserve">
+    <value>Zoom</value>
+  </data>
+  <data name="RibbonPageBox" xml:space="preserve">
+    <value>Page</value>
+  </data>
+  <data name="RibbonPageCount" xml:space="preserve">
+    <value>of {0}</value>
+  </data>
+  <data name="RibbonNotSaved" xml:space="preserve">
+    <value>Not saved yet</value>
+  </data>
+  <data name="RibbonSearchWords" xml:space="preserve">
+    <value>merge: combine; join: combine; black out: redact; hide: redact; censor: redact; anonymise: redact; scan: ocr; searchable: ocr; typewriter: text; note: comment; remark: comment; annotate: highlight; marker: highlight; underline: highlight; pen: draw; pencil: draw; ink: draw; freehand: draw; stamp: image; logo: image; picture: image; modify: edit; correct: edit; change: edit; signature: sign; initials: sign; protect: password; encrypt: password; lock: password; security: password; rotate: turnLeft; rotate: turnRight; rotate: viewLeft; rotate: viewRight; split: extract; export: extract; remove: delete; add page: insert; thumbnails: pages; organize: pages; bookmarks: outline; contents: outline; files inside: attachments; search: find; move: hand; pan: hand; slideshow: present; full screen: present; presentation: present; default reader: register; default app: register; metadata: properties; information: properties; version: about; quit: exit; zoom: fitWidth; zoom: fitPage; spread: twoPages; book: twoCover; startup: restoreSession; history: clearRecent; forget: clearRecent; refresh: reload; read again: reload; html: open; web page: open; convert: open</value>
+  </data>
+  <data name="ShortcutPrint" xml:space="preserve">
+    <value>Ctrl+P</value>
+  </data>
+  <data name="ShortcutFind" xml:space="preserve">
+    <value>Ctrl+F</value>
+  </data>
+  <data name="ShortcutEditText" xml:space="preserve">
+    <value>Ctrl+E</value>
+  </data>
+  <data name="ShortcutUndo" xml:space="preserve">
+    <value>Ctrl+Z</value>
+  </data>
+  <data name="ShortcutRedo" xml:space="preserve">
+    <value>Ctrl+Y</value>
+  </data>
+  <data name="ShortcutFirstPage" xml:space="preserve">
+    <value>Ctrl+Home</value>
+  </data>
+  <data name="ShortcutLastPage" xml:space="preserve">
+    <value>Ctrl+End</value>
+  </data>
+  <data name="ShortcutZoomIn" xml:space="preserve">
+    <value>Ctrl++</value>
+  </data>
+  <data name="ShortcutZoomOut" xml:space="preserve">
+    <value>Ctrl+-</value>
+  </data>
+  <data name="ShortcutFindTool" xml:space="preserve">
+    <value>Alt+Q</value>
+  </data>
+  <data name="ShortcutRibbonSize" xml:space="preserve">
+    <value>Ctrl+F1</value>
   </data>
 </root>

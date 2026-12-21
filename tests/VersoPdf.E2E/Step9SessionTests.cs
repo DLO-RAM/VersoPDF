@@ -130,6 +130,31 @@ public class SessionE2ETests
     }
 
     [Trait("Req", "F20")]
+    [Fact(Timeout = 180_000)] // E-F20-20: the file of a session tab that is gone is told as one of the last session, with its folder, and its tab closed
+    public async Task E_F20_20_a_missing_file_of_the_session_is_told_as_one_of_the_last_session()
+    {
+        var root = S9.NewRoot();
+        using var files = new TempFiles();
+        try
+        {
+            var f = Make(files, "a.pdf", "b.pdf");
+            await FirstRunAsync(root, f, 1);
+            File.Delete(f[1]);
+
+            await using var app = await AppHost.LaunchAsync([], dataRoot: root);
+            var s = await app.WaitForStateAsync(x => S9.Prompts(x, "error") == 1 && S9.TabCount(x) == 1, "the opening error is shown and the tab removed");
+            var text = S9.LastPrompt(s, "error").GetProperty("text").GetString()!;
+            Assert.StartsWith("A document from your last session can't be found\n\n", text, StringComparison.Ordinal);
+            Assert.Contains("\"b.pdf\" is no longer in \"" + Path.GetDirectoryName(f[1]) + "\"", text, StringComparison.Ordinal);
+            Assert.Contains("Its tab was closed.", text, StringComparison.Ordinal);
+        }
+        finally
+        {
+            S9.DeleteRoot(root);
+        }
+    }
+
+    [Trait("Req", "F20")]
     [Fact(Timeout = 180_000)] // F20: the startup file is shown before any session file is read; an unreachable path costs nothing until its tab is activated
     public async Task E_F20_09_an_unreachable_session_path_never_delays_the_startup_file_and_survives_closing()
     {

@@ -23,13 +23,17 @@ public sealed record PageDrop(IReadOnlyList<string> Paths, int Refused);
 
 // F21: the page order the page gave (source pages, 1-based), or why there is none (notAltered, annotations, noSelection,
 // pdfjsError, invalid, timeout, busy, closed, reloaded, noDocument).
-public sealed record PageOrderResult(int[]? Pages, string? Failure);
+public sealed record PageOrderResult(int[]? Pages, string? Failure)
+{
+    // Purpose rotate: the 1-based positions to turn.
+    public int[] Turned { get; init; } = [];
+}
 
 // F21: the last pagesTools message: level full | select | none, reason none | checking | annotated | unsaved.
 public sealed record PagesToolsState(string Level, string Reason);
 
 // One document = one WebView2 control on its own origin, hence its own renderer process (F2).
-public sealed class DocumentTab : IDisposable
+public sealed partial class DocumentTab : IDisposable
 {
     const int MaxRejectLogsPerMinute = 10;
     static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(30);
@@ -98,6 +102,7 @@ public sealed class DocumentTab : IDisposable
     // F21: a page order request, the page to show after a reload of ReloadWith, the last pagesLocked banner.
     TaskCompletionSource<PageOrderResult>? _pendingOrder;
     int _orderCount;
+    string _orderPurpose = "";
     int _orderSeq;
     int _policySeq;
     int _policyApplied;
@@ -106,7 +111,7 @@ public sealed class DocumentTab : IDisposable
     DateTime _lastPagesLocked;
     static readonly TimeSpan PagesLockedInterval = TimeSpan.FromSeconds(5);
     readonly Dictionary<string, Action> _bannerActions = new(StringComparer.Ordinal);
-    static readonly string[] s_minorBanners = ["none", "saveNotCleaned", "saveIncremental", "pagesUnsaved", "pagesLocked", "pagesRepaired"];
+    static readonly string[] s_minorBanners = ["none", "saveNotCleaned", "saveIncremental", "pagesUnsaved", "pagesLocked", "pagesRepaired", "textMode"];
 
     // shortcut: host shortcuts arriving through the WebView2 accelerator path (F2); true = handled.
     public DocumentTab(DocumentSnapshot document, string webRoot, bool recordRequests, string bridgeScript, bool devTools, Func<Keys, bool> shortcut)
@@ -203,6 +208,17 @@ public sealed class DocumentTab : IDisposable
     public DocumentSnapshot Document { get; private set; }
     public string Path => Document.Path;
     public string Title => System.IO.Path.GetFileName(Document.Path);
+
+    // F31: a web page shown as the PDF it makes, printed in VersoPDF's temporary folder: its HTML file, until the tab shows another
+    // file (saved elsewhere). Save asks where; never in the session or the recent files.
+    (string Pdf, string Html)? _preview;
+
+    public string? PreviewOf => _preview is { } p && string.Equals(Path, p.Pdf, StringComparison.OrdinalIgnoreCase) ? p.Html : null;
+
+    public void ShowsPreviewOf(string html) => _preview = (Path, html);
+
+    // Where the save and copy dialogs start: for a preview, its web page's folder and name, never VersoPDF's temporary folder (F31).
+    public string DialogPath => PreviewOf is { } html ? System.IO.Path.ChangeExtension(html, ".pdf") : Path;
     public string Origin => Server.Origin;
     public WebServer Server { get; }
     public WebView2 Control { get; private set; }
@@ -216,7 +232,7 @@ public sealed class DocumentTab : IDisposable
     public int? LastPage { get; private set; }
     public DirtyTracker Changes { get; private set; } = new();
     // An inserted PDF not saved yet (WorkingCopy) is a change too (F21).
-    public bool Dirty => Changes.Dirty || WorkingCopy is not null || PagesAltered;
+    public bool Dirty => Changes.Dirty || WorkingCopy is not null || PagesAltered || TextChanged;
 
     // ---- F21 ----
     // The unsaved result of an insertion; what the page shows instead of Document until it is saved or undone.
@@ -242,6 +258,9 @@ public sealed class DocumentTab : IDisposable
     public event EventHandler? PagesGuard;
     public event EventHandler<int>? InsertRequested;  // after (position)
     public event EventHandler<int>? ExportRequested;  // number of selected pages
+    public event EventHandler<int>? RotateRequested;  // quarter turns clockwise
+    public event EventHandler? CombineRequested;       // F25
+    public event EventHandler? PasswordRequested;      // F26
     // Unsaved changes were lost by a crash or a reload.
     public bool ChangesLost { get; private set; }
     // Changes lost when the engine stopped, kept until the window reports them (the working copy survives).
@@ -300,6 +319,7 @@ public sealed class DocumentTab : IDisposable
                 e.SuppressKeyPress = true;
             }
         };
+        control.GotFocus += (_, _) => PageFocused?.Invoke(this, EventArgs.Empty); // F29
         return control;
     }
 
@@ -360,6 +380,10 @@ public sealed class DocumentTab : IDisposable
             if (e.Kind == CoreWebView2ScriptDialogKind.Beforeunload) e.Accept();
         };
         core.WebMessageReceived += OnWebMessage;
+        core.ContainsFullScreenElementChanged += (_, _) =>
+        {
+            if (ReferenceEquals(control, Control)) FullScreenChanged?.Invoke(this, core.ContainsFullScreenElement); // F29
+        };
         // A WebView2 replaced by RecreateAsync no longer speaks for the tab.
         core.ProcessFailed += (sender, e) =>
         {
@@ -585,6 +609,7 @@ public sealed class DocumentTab : IDisposable
         _validator = new BridgeValidator(Server.Origin);
         _pending?.TrySetResult(new SaveBytes(null, "reloaded", 0));
         _pendingOrder?.TrySetResult(new PageOrderResult(null, "reloaded"));
+        EndOcrPage("reloaded");
         EndInsert();
         DisposeBuffer();
         _generation++;
@@ -593,6 +618,7 @@ public sealed class DocumentTab : IDisposable
         else
             Changes = new DirtyTracker();
         State = TabState.Loading;
+        FullScreenChanged?.Invoke(this, false); // the page that had the whole screen is gone (F29)
         NumPages = null;
         Fingerprint = null;
         FailureReason = null;
@@ -605,6 +631,8 @@ public sealed class DocumentTab : IDisposable
         PagesBusy = false;
         _policyApplied = 0;
         _dirtyBeforePages = false;
+        ResetTextEdit();
+        ResetRedact();
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
@@ -614,6 +642,8 @@ public sealed class DocumentTab : IDisposable
     {
         WorkingCopy = workingCopy;
         Server.WorkingCopy = workingCopy;
+        TextUnsaved &= workingCopy is not null;
+        _ocrUnsaved = null;
         if (_hung)
         {
             _reloadPage = goToPage;
@@ -637,6 +667,17 @@ public sealed class DocumentTab : IDisposable
         Document = written with { DocId = Document.DocId };
         Server.SetDocument(Document);
         Signed = DocumentCleaner.IsSigned(Document.Bytes);
+        ReloadWith(null, goToPage);
+    }
+
+    // F30: the file as another program left it becomes the reference, as a written one does; the page shows it.
+    public void ReloadFromDisk(DocumentSnapshot read, int goToPage)
+    {
+        ArgumentNullException.ThrowIfNull(read);
+        Document = read with { DocId = Document.DocId };
+        Server.SetDocument(Document);
+        Signed = DocumentCleaner.IsSigned(Document.Bytes);
+        SignedPagesAcknowledged = false; // F21: the consent was for the file read before
         ReloadWith(null, goToPage);
     }
 
@@ -692,7 +733,7 @@ public sealed class DocumentTab : IDisposable
     }
 
     // Unsaved changes held by the page only (annotations, form values, page order): a crash or a reload loses them.
-    bool HasChangesInPage => Changes.Dirty || PagesAltered;
+    bool HasChangesInPage => Changes.Dirty || PagesAltered || TextChanged;
 
     // Unsaved changes of the page are gone (reload, crash, engine stop): recorded, and they no longer make the tab modified.
     // An unsaved insertion (WorkingCopy) is kept by the host: the tab stays modified for it (F21).
@@ -744,7 +785,7 @@ public sealed class DocumentTab : IDisposable
         }
     }
 
-    // F21: the page order for purpose save | flatten | export | insert, through the same one-request-at-a-time
+    // F21: the page order for purpose save | flatten | export | insert | rotate, through the same one-request-at-a-time
     // machine as the bytes of a save: pageOrderRequest -> pageOrderReady {count} -> shared buffer -> pageOrderWritten.
     // The entries are checked against the base's page count (PageOrder.Validate); anything else fails, nothing is written.
     public async Task<PageOrderResult> RequestPageOrderAsync(string purpose)
@@ -766,6 +807,7 @@ public sealed class DocumentTab : IDisposable
         try
         {
             _validator.BeginRequest(id);
+            _orderPurpose = purpose;
             PagesBusy = true; // the page locks itself on this request, whatever it answers
             Changed?.Invoke(this, EventArgs.Empty);
             core.PostWebMessageAsJson(JsonSerializer.Serialize(new { v = 1, type = "pageOrderRequest", requestId = id, purpose }));
@@ -812,8 +854,10 @@ public sealed class DocumentTab : IDisposable
             var bytes = new byte[_orderCount * 4];
             using (var stream = buffer.OpenStream()) stream.ReadExactly(bytes);
             var pages = PageOrder.Read(bytes, _orderCount);
+            int[] turned = [];
+            if (_orderPurpose == "rotate") (pages, turned) = PageOrder.ReadTurned(pages);
             if (PageOrder.Validate(pages, NumPages ?? 0))
-                pending.TrySetResult(new PageOrderResult(pages, null));
+                pending.TrySetResult(new PageOrderResult(pages, null) { Turned = turned });
             else
             {
                 Log.Write($"tab {Origin}: page order refused (out of bounds)");
@@ -846,6 +890,8 @@ public sealed class DocumentTab : IDisposable
             var hadWorkingCopy = WorkingCopy is not null;
             WorkingCopy = null;
             Server.WorkingCopy = null;
+            TextUnsaved = false;
+            _ocrUnsaved = null;
             UpdatePagesBanner();
             if (hadWorkingCopy && data.Generation == _generation) PostPagesPolicy();
             // The page was reloaded while the file was being written: show what is now on disk, unless the reloaded page
@@ -1172,7 +1218,7 @@ public sealed class DocumentTab : IDisposable
         if (!_askingHungReload) HideBanner();
     }
 
-    // Id: the button's name for the test hook bannerAction (dismiss, reload, wait, save, undoPages, flatten).
+    // Id: the button's name for the test hook bannerAction (dismiss, reload, wait, save, undoPages, removeOcr, flatten).
     void ShowBanner(string kind, string text, params (string Id, string Label, Action Click)[] buttons)
     {
         Banner = kind;
@@ -1193,7 +1239,7 @@ public sealed class DocumentTab : IDisposable
         }
         FileDrops.AcceptTree(flow, OnNativeDrop);
         _banner.Controls.Add(flow);
-        _banner.Visible = true;
+        _banner.Visible = !(kind == "redact" && !_bannerActions.ContainsKey("redactCancel")); // F29: the ribbon has a tab for the marking; the banner stays only for the progress of the copy
         _banner.ResumeLayout();
     }
 
@@ -1260,6 +1306,16 @@ public sealed class DocumentTab : IDisposable
     // F21: pagesUnsaved while page changes are not saved; never over a more important banner (crash, reload).
     void UpdatePagesBanner()
     {
+        if (RedactMode)
+        {
+            if (!Redacting) ShowRedact(); // F28: its banner stays as long as something is marked
+            return;
+        }
+        if (TextMode)
+        {
+            ShowTextMode(); // F24: its banner also offers Save and Undo
+            return;
+        }
         if (PagesChangesUnsaved)
         {
             if (s_minorBanners.Contains(Banner) && Banner != "pagesUnsaved") ShowPagesUnsaved();
@@ -1267,9 +1323,11 @@ public sealed class DocumentTab : IDisposable
         else if (Banner == "pagesUnsaved") HideBanner();
     }
 
-    void ShowPagesUnsaved() => ShowBanner("pagesUnsaved", Strings.PagesUnsaved,
+    void ShowPagesUnsaved() => ShowBanner("pagesUnsaved", _ocrUnsaved ?? (TextUnsaved ? Strings.TextUnsaved : Strings.PagesUnsaved),
         ("save", Strings.ButtonSave, () => SaveRequested?.Invoke()),
-        ("undoPages", Strings.ButtonUndoPageChanges, () => UndoPageChangesRequested?.Invoke()));
+        _ocrUnsaved is not null && !_ocrOverChanges
+            ? ("removeOcr", Strings.ButtonUndoOcr, () => UndoPageChangesRequested?.Invoke())
+            : ("undoPages", TextUnsaved && _ocrUnsaved is null ? Strings.ButtonUndoTextChanges : Strings.ButtonUndoPageChanges, () => UndoPageChangesRequested?.Invoke()));
 
     // A page gesture refused by the page (pagesBlocked): the reason, at most once every 5 s, never a box.
     void ShowPagesLocked(string reason)
@@ -1395,6 +1453,13 @@ public sealed class DocumentTab : IDisposable
                 }
                 else
                     Loaded?.Invoke(this, m.Fingerprint);
+                if (TextMode) TextModeReloaded?.Invoke();
+                break;
+            case TextModeRequestMessage or TextPickMessage or TextStateMessage or TextRefusedMessage or TextApplyMessage or TextWrittenMessage or TextVerifiedMessage:
+                OnTextMessage(result.Message);
+                break;
+            case RedactRequestMessage or RedactMarksMessage or RedactPrintMessage or RedactPageReadyMessage or RedactPageWrittenMessage or RedactPageFailedMessage or RedactFoundMessage or RedactCheckedMessage:
+                OnRedactMessage(result.Message);
                 break;
             case PagesStateMessage m:
                 if (m.Altered && !PagesAltered) _dirtyBeforePages = Changes.Dirty;
@@ -1420,6 +1485,27 @@ public sealed class DocumentTab : IDisposable
                 break;
             case ExportRequestMessage m:
                 ExportRequested?.Invoke(this, m.Count);
+                break;
+            case RotateRequestMessage m:
+                RotateRequested?.Invoke(this, m.Turns);
+                break;
+            case CombineRequestMessage:
+                CombineRequested?.Invoke(this, EventArgs.Empty);
+                break;
+            case PasswordRequestMessage:
+                PasswordRequested?.Invoke(this, EventArgs.Empty);
+                break;
+            case OcrRequestMessage:
+                OcrRequested?.Invoke(this, EventArgs.Empty);
+                break;
+            case OcrPageReadyMessage m:
+                OnOcrPageReady(m);
+                break;
+            case OcrPageWrittenMessage:
+                OnOcrPageWritten();
+                break;
+            case OcrPageFailedMessage m:
+                EndOcrPage(m.Reason);
                 break;
             case PagesPolicyAppliedMessage m:
                 if (m.Seq <= _policySeq) _policyApplied = Math.Max(_policyApplied, m.Seq);
@@ -1469,6 +1555,9 @@ public sealed class DocumentTab : IDisposable
             case LastPageMessage m:
                 LastPage = m.Page;
                 break;
+            case ViewStateMessage m:
+                OnViewState(m);
+                break;
             case null:
                 RejectedMessages++;
                 LogRejected(result.Error);
@@ -1516,8 +1605,14 @@ public sealed class DocumentTab : IDisposable
         _disposed = true;
         _pending?.TrySetResult(new SaveBytes(null, "closed", 0));
         _pendingOrder?.TrySetResult(new PageOrderResult(null, "closed"));
+        CancelOcr();
+        EndOcrPage("closed");
+        CancelRedact();
+        EndRedactRequests();
         EndInsert();
         DisposeBuffer();
+        ResetTextEdit();
+        EndTextCommit(false);
         Control.Dispose();
         Host.Dispose();
     }
