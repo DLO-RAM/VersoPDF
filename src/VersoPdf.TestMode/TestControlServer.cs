@@ -240,6 +240,8 @@ public sealed class TestControlServer(string scope, MainForm form, ScriptedPromp
                 ["hasWebView2"] = t.Control.CoreWebView2 is not null,
                 ["pagesPolicyApplied"] = t.PagesPolicyApplied,
                 ["pagesBusy"] = t.PagesBusy,
+                // F7, F19: a signature insertion has not been answered by the page yet
+                ["inserting"] = t.Inserting,
             });
             foreach (var s in t.Server.Served)
                 served.Add(new JsonObject { ["origin"] = t.Origin, ["method"] = s.Method, ["path"] = s.Path, ["status"] = s.Status, ["hasRange"] = s.HasRange });

@@ -240,7 +240,7 @@
     };
     const run = m => {
       if (!loaded || !Object.hasOwn(commands, m.command)) return;
-      document.dispatchEvent(new Event("versocommand")); // a choice of the user (F11, byUser of bridge.js)
+      document.dispatchEvent(new CustomEvent("versocommand", { detail: m.command })); // a choice of the user (F11, byUser of bridge.js; F21, the page commands move the view)
       Promise.resolve(commands[m.command]({ options: [], ...m })).finally(changed);
     };
     webview.addEventListener("message", e => {
