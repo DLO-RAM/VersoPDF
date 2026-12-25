@@ -13,7 +13,7 @@ public class RotatePagesTests
     // Just after the document is opened or its pages changed, the list still moves: the "not saved" bar shortens the view, pdf.js gives the focus to a thumbnail, which closes
     // an open menu, and a thumbnail takes the size of its page only when its picture is drawn. A forced click made then lands beside its
     // target. Ready: every thumbnail in view has its picture, and neither the layout nor the focus has changed for 300 ms.
-    static async Task WaitListReadyAsync(PagesEnv env) =>
+    internal static async Task WaitListReadyAsync(PagesEnv env) =>
         await env.Page.WaitForFunctionAsync(@"() => {
             const thumbnails = [...document.querySelectorAll('#thumbnailsView .thumbnail')];
             const inView = thumbnails.filter(t => {

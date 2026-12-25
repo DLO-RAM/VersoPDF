@@ -62,13 +62,14 @@ public class SaveFirstTests
     {
         await using var env = await PagesEnv.OpenAsync();
         await S9.WaitToolsAsync(env.App, "full", "none");
+        await RotatePagesTests.WaitListReadyAsync(env); // else the click on page 3's box can miss it
         await env.Panel.DeletePageAsync(3);
         await env.Panel.WaitMappingAsync([1, 2, 4, 5]);
         await env.App.WaitForStateAsync(x => S9.Banner(x) == "pagesUnsaved", "the bar of the unsaved pages");
         await env.App.AnswerNextPromptAsync("Continue");
         await env.App.CommandAsync("ribbon", new { id = "text" });
         await env.App.WaitForStateAsync(x => S9.Prompts(x, "saveFirstAnnotate") == 1, "asked");
-        await env.Page.WaitForFunctionAsync("() => PDFViewerApplication.pdfViewer?.annotationEditorMode === 3", null, new() { Timeout = 30_000 }); // FREETEXT
+        await env.Page.WaitForFunctionAsync("() => window.PDFViewerApplication?.pdfViewer?.annotationEditorMode === 3", null, new() { Timeout = 30_000 }); // FREETEXT; the save reloads the page
         Assert.Equal(["MARKER-P1", "MARKER-P2", "MARKER-P4", "MARKER-P5"], PagesAssert.Markers(PdfFacts.Of(env.DocPath)));
     }
 
