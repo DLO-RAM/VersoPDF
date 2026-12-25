@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.Playwright;
 using VersoPdf.Facts;
 using Xunit;
@@ -339,5 +340,118 @@ public class RotatePagesTests
 
         await env.Panel.CheckAsync(2);
         await env.Page.WaitForFunctionAsync("() => document.getElementById('versoRotateRight').disabled");
+    }
+
+    static async Task<int[]> TickedAsync(PagesEnv env) =>
+        await env.Page.EvaluateAsync<int[]>("() => [...document.querySelectorAll('#thumbnailsView .thumbnail:has(> input:checked)')].map(t => Number(t.getAttribute('page-number')))");
+
+    static async Task<int[]> RotationsAsync(PagesEnv env) =>
+        await env.Page.EvaluateAsync<int[]>(@"async () => {
+            const doc = PDFViewerApplication.pdfDocument;
+            const turns = [];
+            for (let n = 1; n <= doc.numPages; n++) turns.push((await doc.getPage(n)).rotate);
+            return turns;
+        }");
+
+    // A right click on the thumbnail of a page, as the mouse makes it; the menu it opens is the opens-th one.
+    static async Task RightClickAsync(PagesEnv env, int page, int opens)
+    {
+        var thumbnail = env.Page.Locator($"#thumbnailsView .thumbnail[page-number='{page}']");
+        await thumbnail.ScrollIntoViewIfNeededAsync();
+        await WaitListReadyAsync(env);
+        await thumbnail.ClickAsync(new() { Button = MouseButton.Right });
+        await env.App.WaitForStateAsync(s => s.GetProperty("pagesMenuOpens").GetInt32() == opens, "pages menu");
+        await env.Page.WaitForFunctionAsync("n => PDFViewerApplication.page === n", page);
+    }
+
+    [Trait("Req", "F21")]
+    [Trait("Req", "F29")]
+    [Fact(Timeout = 180_000)] // E-F21-47: a right click on a thumbnail shows that page, unticks the pages ticked when it is not one of them, and opens the pages
+    // menu: the ribbon's page commands with their states
+    public async Task E_F21_47_a_right_click_on_a_thumbnail_opens_the_pages_menu_on_that_page()
+    {
+        await using var env = await PagesEnv.OpenAsync();
+        await S9.WaitToolsAsync(env.App, "full", "none");
+        await WaitListReadyAsync(env);
+        await env.Panel.CheckAsync(2);
+        var ticked = await TickedAsync(env);
+        Assert.Equal([2], ticked);
+        await RightClickAsync(env, 3, 1);
+        Assert.Empty(await TickedAsync(env));
+        var menu = (await env.App.CallAsync(JsonSerializer.Serialize(new { v = 1, cmd = "inspectRibbonMenu", id = "pages" }))).GetProperty("menu");
+        Assert.True(menu.GetProperty("visible").GetBoolean());
+        var items = menu.GetProperty("items").EnumerateArray()
+            .Select(i => (Id: i.GetProperty("id").GetString(), Enabled: i.GetProperty("enabled").GetBoolean(), Inside: i.GetProperty("inside").GetBoolean()))
+            .ToList();
+        Assert.Equal(["turnLeft", "turnRight", "cut", "copy", "paste", "delete", "insert", "extract"], items.Select(i => i.Id));
+        Assert.All(items, i => Assert.True(i.Inside, i.Id));
+        Assert.All(items.Where(i => i.Id != "paste"), i => Assert.True(i.Enabled, i.Id));
+        Assert.False(items.Single(i => i.Id == "paste").Enabled); // nothing cut or copied
+    }
+
+    [Trait("Req", "F21")]
+    [Trait("Req", "F29")]
+    [Fact(Timeout = 180_000)] // E-F21-48: a command of the pages menu acts on every page ticked when the click was on one of them, else on the page clicked,
+    // which stays shown
+    public async Task E_F21_48_the_pages_menu_turns_the_pages_ticked_or_the_page_clicked()
+    {
+        await using var env = await PagesEnv.OpenAsync();
+        await S9.WaitToolsAsync(env.App, "full", "none");
+        await WaitListReadyAsync(env);
+        var before = await RotationsAsync(env);
+        await env.Panel.CheckAsync(1);
+        await env.Panel.CheckAsync(4);
+        await RightClickAsync(env, 4, 1);
+        var ticked = await TickedAsync(env);
+        Assert.Equal([1, 4], ticked);
+        var reloads = await env.ReloadsAsync();
+        await env.App.CommandAsync("pagesMenu", new { id = "turnRight" });
+        await env.Panel.WaitReloadedAsync(env.App, 0, reloads);
+        var once = before.Select((r, i) => i is 0 or 3 ? (r + 90) % 360 : r).ToArray();
+        Assert.Equal(once, await RotationsAsync(env));
+
+        await RightClickAsync(env, 2, 2);
+        reloads = await env.ReloadsAsync();
+        await env.App.CommandAsync("pagesMenu", new { id = "turnLeft" });
+        await env.Panel.WaitReloadedAsync(env.App, 0, reloads);
+        Assert.Equal(once.Select((r, i) => i == 1 ? (r + 270) % 360 : r), await RotationsAsync(env));
+        await env.Page.WaitForFunctionAsync("() => PDFViewerApplication.page === 2");
+    }
+
+    [Trait("Req", "F21")]
+    [Fact(Timeout = 180_000)] // E-F21-49: a click or the wheel in the page, or Esc, closes the pages menu: the page has the mouse and the keys, the menu never sees them
+    public async Task E_F21_49_a_click_or_esc_in_the_page_closes_the_pages_menu()
+    {
+        await using var env = await PagesEnv.OpenAsync();
+        await S9.WaitToolsAsync(env.App, "full", "none");
+        await WaitListReadyAsync(env);
+        await RightClickAsync(env, 2, 1);
+        Assert.True((await env.App.GetStateAsync()).GetProperty("pagesMenuOpen").GetBoolean());
+        await env.Page.Locator("#viewer .page[data-page-number='2']").ClickAsync(new() { Force = true });
+        await env.App.WaitForStateAsync(s => !s.GetProperty("pagesMenuOpen").GetBoolean(), "closed by a click in the page");
+        await RightClickAsync(env, 3, 2);
+        Assert.True((await env.App.GetStateAsync()).GetProperty("pagesMenuOpen").GetBoolean());
+        await env.Page.Keyboard.PressAsync("Escape");
+        await env.App.WaitForStateAsync(s => !s.GetProperty("pagesMenuOpen").GetBoolean(), "closed by Esc");
+    }
+
+    [Trait("Req", "F21")]
+    [Fact(Timeout = 180_000)] // E-F21-50: with an annotation not saved, a right click on a thumbnail asks nothing and leaves the pages ticked as they are (the
+    // menu's commands are refused and say why, as in the ribbon)
+    public async Task E_F21_50_a_right_click_with_an_annotation_not_saved_asks_nothing()
+    {
+        await using var env = await PagesEnv.OpenAsync();
+        await S9.WaitToolsAsync(env.App, "full", "none");
+        await WaitListReadyAsync(env);
+        await env.Panel.CheckAsync(2);
+        await env.InsertSignatureUnsavedAsync(S9.MakeSignaturePng(env.Dir, "sig.png"));
+        await S9.WaitToolsAsync(env.App, "none", "unsaved");
+        var prompts = (await env.App.GetStateAsync()).GetProperty("prompts").GetArrayLength();
+        var ticked = await TickedAsync(env);
+        await RightClickAsync(env, 4, 1);
+        await env.Page.WaitForTimeoutAsync(500);
+        Assert.Equal(prompts, (await env.App.GetStateAsync()).GetProperty("prompts").GetArrayLength());
+        var tickedAfter = await TickedAsync(env);
+        Assert.Equal(ticked, tickedAfter);
     }
 }

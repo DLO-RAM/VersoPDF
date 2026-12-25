@@ -21,6 +21,8 @@ public sealed partial class MainForm
         tab.FlattenRequested = () => Ui.Run(() => RunExclusiveAsync(tab, () => FlattenAsync(tab, openCopy: true)));
         tab.PagesGuard += (_, _) => AskSignedPages(tab);
         tab.SaveFirstRequested += (_, action) => AskSaveFirst(tab, action);
+        tab.PagesMenuRequested += (_, at) => BeginInvoke(() => ShowPagesMenu(tab, at));
+        tab.PagesMenuDismissed += (_, _) => BeginInvoke(ClosePagesMenu);
         tab.InsertRequested += (_, after) => BeginInvoke(() => Ui.Run(() => RunExclusiveAsync(tab, () => InsertAsync(tab, after))));
         tab.RotateRequested += (_, turns) => BeginInvoke(() => Ui.Run(() => RunExclusiveAsync(tab, () => RotateAsync(tab, turns))));
         tab.ExportRequested += (_, _) => BeginInvoke(() =>

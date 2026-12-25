@@ -255,6 +255,10 @@ public sealed partial class DocumentTab : IDisposable
     public event EventHandler<string>? SaveFirstRequested;
     // The save-first question is open (one at a time per tab).
     public bool SaveFirstAsking { get; set; }
+    // F21: a right click on a thumbnail, where it was in the view (device pixels): the window shows its pages menu.
+    public event EventHandler<Point>? PagesMenuRequested;
+    // F21: a click, the wheel or Esc in the page: the pages menu closes.
+    public event EventHandler? PagesMenuDismissed;
     // Banner buttons (set by the window): Save, Undo page changes, Flatten and save as.
     public Action? SaveRequested { get; set; }
     public Action? UndoPageChangesRequested { get; set; }
@@ -1496,6 +1500,12 @@ public sealed partial class DocumentTab : IDisposable
                 break;
             case SaveFirstMessage m:
                 SaveFirstRequested?.Invoke(this, m.Action);
+                break;
+            case PagesMenuMessage m:
+                PagesMenuRequested?.Invoke(this, new Point(m.X, m.Y));
+                break;
+            case PagesMenuDismissMessage:
+                PagesMenuDismissed?.Invoke(this, EventArgs.Empty);
                 break;
             case AnnotateBlockedMessage:
                 if (PagesChangesUnsaved && s_minorBanners.Contains(Banner)) ShowPagesUnsaved();

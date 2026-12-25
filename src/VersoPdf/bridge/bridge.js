@@ -105,6 +105,7 @@
 //     redo, highlightSelection, commentSelection}, "switchcursortool", "switchscrollmode", "switchspreadmode", "zoomin", "zoomout",
 //     "firstpage", "previouspage", "nextpage", "rotatecw", "rotateccw", "presentationmode", "cursortoolchanged"; details of
 //     "editingstateschanged" (hasSomethingToUndo, hasSomethingToRedo, hasSelectedEditor)   E-PJ-25
+//     F21 pages menu: "contextmenu" on #thumbnailsView .thumbnail[page-number] and its box, PDFViewerApplication.page = n  E-F21-47, E-F21-48
 // 24. F4: the contenteditable of a .freeTextEditor (a free text in edition) inside #viewer, pdf.js's window "resize" listener, and
 //     pdfViewer.update() (draws the visible pages)                      E-F4-05, E-F4-07
 (config => {
